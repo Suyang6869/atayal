@@ -450,16 +450,49 @@
     }
     function renderAdmin() {
       const q = document.getElementById('adminSearch').value.trim().toLowerCase();
-      const rows = adminRows.filter(r => [r.date,r.slot,r.name,r.phone,r.groupName,r.status].some(v => String(v || '').toLowerCase().includes(q)));
+      const rows = adminRows.filter(r => [r.date,r.slot,r.name,r.phone,r.groupName,r.status,r.code,r.status === "已預約" ? "待回電確認" : r.status].some(v => String(v || '').toLowerCase().includes(q)));
       const active = rows.filter(r => r.status !== '已取消');
       document.getElementById('adminSummary').textContent = `符合 ${rows.length} 筆｜未取消 ${active.length} 筆｜預計 ${active.reduce((n,r)=>n+(Number(r.peopleCount)||0),0)} 人`;
       const root = document.getElementById('adminRecords'); root.replaceChildren();
       rows.forEach(r => {
         const card = document.createElement('div'); card.className = 'admin-record';
-        const title = document.createElement('strong'); title.textContent = `${r.date}　${r.slot}　｜　${r.status}`;
+        const title = document.createElement('strong'); title.textContent = `${r.date}　${r.slot}　｜　${r.status === '已預約' ? '待回電確認' : r.status}`;
         const detail = document.createElement('div');
         detail.textContent = `團體：${r.groupName}\n聯絡人：${r.name}\n電話：${r.phone}\n人數：${r.peopleCount}\n備註：${r.note || '無'}\n填單時間：${r.timestamp}`;
-        card.append(title, detail); root.append(card);
+        card.append(title, detail);
+        if (r.confirmedAt || r.code) {
+          const info = document.createElement('div');
+          info.textContent = `確認人員：${r.code || '—'}\n確認時間：${r.confirmedAt || '—'}\n館方備註：${r.adminNote || '無'}`;
+          card.append(info);
+        }
+        if (r.status === '已預約' && !r.code && !r.confirmedAt) {
+          const form = document.createElement('form'); form.className = 'form-group';
+          const makeField = (label,type,max) => {
+            const wrap = document.createElement('label'); wrap.textContent = label;
+            const field = document.createElement('input'); field.type=type; field.maxLength=max;
+            wrap.append(field); form.append(wrap); return field;
+          };
+          const code=makeField('確認人員代碼（必填）','text',20); code.required=true; code.pattern='[A-Za-z0-9_\\-]{1,20}';
+          const note=makeField('館方處理備註（選填）','text',500);
+          const password=makeField('管理密碼（儲存驗證）','password',256); password.required=true; password.autocomplete='current-password';
+          const btn=document.createElement('button'); btn.type='submit'; btn.className='btn-submit'; btn.textContent='已回電確認・儲存';
+          const msg=document.createElement('div'); msg.setAttribute('role','status'); form.append(btn,msg);
+          form.addEventListener('submit',async e=>{
+            e.preventDefault(); if(!confirm('確定已完成回電確認？')) return;
+            const generation=adminGeneration; btn.disabled=true;
+            const body=JSON.stringify({action:'adminConfirm',password:password.value,row:r.row,key:r.key,code:code.value,note:note.value}); password.value='';
+            try {
+              const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,cache:'no-store'});
+              const result=await res.json(); if(generation!==adminGeneration)return;
+              if(!result.success || result.status!=='已回電確認'){msg.textContent=result.message||'儲存失敗';return;}
+              Object.assign(r,{status:result.status,code:result.code,confirmedAt:result.confirmedAt,adminNote:result.adminNote});
+              document.getElementById('adminMessage').textContent='已儲存回電確認。'; renderAdmin();
+            } catch(e){if(generation===adminGeneration)msg.textContent='連線失敗，請重新登入確認是否已儲存。';}
+            finally{btn.disabled=false;}
+          });
+          card.append(form);
+        }
+        root.append(card);
       });
       if (!rows.length) root.textContent = '沒有符合的預約紀錄。';
     }

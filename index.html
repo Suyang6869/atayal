@@ -487,12 +487,28 @@
               const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,cache:'no-store'});
               const result=await res.json(); if(generation!==adminGeneration)return;
               if(!result.success || result.status!=='已回電確認'){msg.textContent=result.message||'儲存失敗';return;}
-              Object.assign(r,{status:result.status,code:result.code,confirmedAt:result.confirmedAt,adminNote:result.adminNote});
+              Object.assign(r,result.booking || {status:result.status,code:result.code,confirmedAt:result.confirmedAt,adminNote:result.adminNote});
               document.getElementById('adminMessage').textContent='已儲存回電確認。'; renderAdmin();
             } catch(e){if(generation===adminGeneration)msg.textContent='連線失敗，請重新登入確認是否已儲存。';}
             finally{btn.disabled=false;}
           });
           card.append(form);
+        }
+        if (r.editedAt) { const audit=document.createElement('div'); audit.textContent=`最後修改：${r.editedBy} ／ ${r.editedAt}`; card.append(audit); }
+        if (r.status !== '已取消') {
+          const edit=document.createElement('button'); edit.type='button'; edit.className='btn-cancel'; edit.textContent='編輯預約資料';
+          edit.onclick=()=>{ if(card.querySelector('.edit-booking'))return; edit.hidden=true;
+            const form=document.createElement('form'); form.className='form-group edit-booking';
+            const fields={};
+            function field(key,label,type,value,max) {const wrap=document.createElement('label');wrap.textContent=label; const el=document.createElement(type==='textarea'?'textarea':'input'); if(type!=='textarea')el.type=type; el.value=value||''; if(max)el.maxLength=max; el.required=!['note','adminNote'].includes(key);wrap.append(el);form.append(wrap);fields[key]=el;return el;}
+            const date=String(r.date).replace(/\//g,'-').split('-').map((x,i)=>i?x.padStart(2,'0'):x).join('-');
+            field('date','預約日期','date',date); const wrap=document.createElement('label');wrap.textContent='預約場次';const slot=document.createElement('select'); ['08:30','10:00','14:30'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;slot.append(o);});slot.value=String(r.slot).replace(/^(\d):/,'0$1:');wrap.append(slot);form.append(wrap);fields.slot=slot;slot.required=true;
+            field('name','聯絡人姓名','text',r.name,100);field('phone','聯絡電話','tel',r.phone,50);field('groupName','團體名稱','text',r.groupName,200);const count=field('peopleCount','參觀人數','number',r.peopleCount);count.min=1;count.max=200;count.step=1;
+            field('note','客人備註','textarea',r.note,500);field('adminNote','館方備註','textarea',r.adminNote,500);field('editor','修改人員代碼','text','',20);
+            const hint=document.createElement('p');hint.textContent='改期或改場次後，已確認的預約將回到待回電確認。';form.append(hint);
+            const save=document.createElement('button');save.type='submit';save.className='btn-submit';save.textContent='儲存修改';const cancel=document.createElement('button');cancel.type='button';cancel.className='btn-cancel';cancel.textContent='取消編輯';cancel.onclick=()=>{form.remove();edit.hidden=false;};const msg=document.createElement('div');msg.setAttribute('role','status');form.append(save,cancel,msg);card.append(form);
+            form.onsubmit=async e=>{e.preventDefault();const generation=adminGeneration;save.disabled=true;cancel.disabled=true;try{const data=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...data,action:'adminEdit',token:adminToken,row:r.row,key:r.key}),cache:'no-store'});const result=await res.json();if(generation!==adminGeneration)return;if(!result.success||!result.booking){msg.textContent=result.message||'儲存失敗';return;}Object.assign(r,result.booking);document.getElementById('adminMessage').textContent=result.message;renderAdmin();loadSchedule();}catch(err){msg.textContent='連線失敗，請重新登入確認是否已儲存。';}finally{save.disabled=false;cancel.disabled=false;}};
+          };card.append(edit);
         }
         root.append(card);
       });

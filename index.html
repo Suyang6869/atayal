@@ -210,6 +210,11 @@
     }
     .btn-submit:hover { background: var(--atayal-red-dark); }
     .btn-submit:disabled { background: #B8B2A8; cursor: not-allowed; }
+    .admin-entry { text-align:right; margin-bottom:14px; }
+    .admin-entry button { cursor:pointer; padding:9px 14px; color:var(--atayal-red); background:white; border:1px solid var(--atayal-red); border-radius:8px; font-weight:bold; }
+    .admin-record { border:1px solid var(--atayal-border); border-left:4px solid var(--atayal-red); border-radius:8px; padding:12px; margin:10px 0; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; }
+    #adminModal .modal { max-width:600px; }
+    #adminMessage { color:var(--atayal-red); }
   </style>
 </head>
 <body>
@@ -231,6 +236,7 @@
       <div class="atayal-stripe"></div>
     </div>
 
+    <div class="admin-entry"><button type="button" onclick="openAdmin()">🔒 館方管理</button></div>
     <div id="scheduleList" class="loading">場次載入中，請稍候...</div>
   </div>
 
@@ -283,6 +289,21 @@
     </div>
   </div>
 
+  <div id="adminModal" class="modal-overlay">
+    <div class="modal"><div class="atayal-stripe"></div><div class="modal-body">
+      <h2>館方預約管理</h2>
+      <form id="adminForm" onsubmit="adminLogin(event)">
+        <div class="form-group"><label for="adminPassword">管理密碼</label><input id="adminPassword" type="password" required autocomplete="current-password"></div>
+        <button id="adminLoginBtn" class="btn-submit" type="submit">登入查詢</button>
+      </form>
+      <p id="adminMessage" role="status"></p>
+      <section id="adminPanel" hidden>
+        <div class="form-group"><label for="adminSearch">搜尋日期、姓名、團體或電話</label><input id="adminSearch" oninput="renderAdmin()" placeholder="輸入關鍵字"></div>
+        <p id="adminSummary"></p><div id="adminRecords"></div>
+      </section>
+      <div class="modal-actions"><button class="btn-cancel" type="button" onclick="closeAdmin()">關閉／登出</button></div>
+    </div></div>
+  </div>
   <script>
     // 你的 Google Apps Script 後端 API 網址
     const API_URL = 'https://script.google.com/macros/s/AKfycbzIAGNcN59IQKuIX43_dagFLQmu0wFZ3jT0xjIkG1EzwGk9eXNwxrblu4IUzf29qyNf/exec';
@@ -380,6 +401,68 @@
       }
     }
 
+    let adminRows = [], adminGeneration = 0, adminTimer;
+    function openAdmin() {
+      closeAdmin();
+      document.getElementById('adminModal').classList.add('show');
+      document.getElementById('adminPassword').focus();
+    }
+    function closeAdmin() {
+      adminGeneration++;
+      clearTimeout(adminTimer);
+      adminRows = [];
+      document.getElementById('adminRecords').replaceChildren();
+      document.getElementById('adminSummary').textContent = '';
+      document.getElementById('adminMessage').textContent = '';
+      document.getElementById('adminSearch').value = '';
+      document.getElementById('adminForm').reset();
+      document.getElementById('adminForm').hidden = false;
+      document.getElementById('adminLoginBtn').disabled = false;
+      document.getElementById('adminPanel').hidden = true;
+      document.getElementById('adminModal').classList.remove('show');
+    }
+    async function adminLogin(e) {
+      e.preventDefault();
+      const generation = ++adminGeneration;
+      const btn = document.getElementById('adminLoginBtn');
+      const field = document.getElementById('adminPassword');
+      const message = document.getElementById('adminMessage');
+      btn.disabled = true;
+      message.textContent = '驗證中…';
+      const body = JSON.stringify({action:'adminLogin', password:field.value});
+      field.value = '';
+      try {
+        const res = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body, cache:'no-store'});
+        const result = await res.json();
+        if (generation !== adminGeneration) return;
+        if (!result.success || !Array.isArray(result.bookings)) {
+          message.textContent = result.message || '登入失敗，請確認後端已更新。'; return;
+        }
+        adminRows = result.bookings;
+        document.getElementById('adminForm').hidden = true;
+        document.getElementById('adminPanel').hidden = false;
+        message.textContent = '登入成功；15 分鐘後自動關閉。重新查詢最新紀錄請登出再登入。';
+        renderAdmin();
+        adminTimer = setTimeout(closeAdmin, 15 * 60 * 1000);
+      } catch (err) {
+        if (generation === adminGeneration) message.textContent = '連線失敗，請確認網路及部署設定。';
+      } finally { if (generation === adminGeneration) btn.disabled = false; }
+    }
+    function renderAdmin() {
+      const q = document.getElementById('adminSearch').value.trim().toLowerCase();
+      const rows = adminRows.filter(r => [r.date,r.slot,r.name,r.phone,r.groupName,r.status].some(v => String(v || '').toLowerCase().includes(q)));
+      const active = rows.filter(r => r.status !== '已取消');
+      document.getElementById('adminSummary').textContent = `符合 ${rows.length} 筆｜未取消 ${active.length} 筆｜預計 ${active.reduce((n,r)=>n+(Number(r.peopleCount)||0),0)} 人`;
+      const root = document.getElementById('adminRecords'); root.replaceChildren();
+      rows.forEach(r => {
+        const card = document.createElement('div'); card.className = 'admin-record';
+        const title = document.createElement('strong'); title.textContent = `${r.date}　${r.slot}　｜　${r.status}`;
+        const detail = document.createElement('div');
+        detail.textContent = `團體：${r.groupName}\n聯絡人：${r.name}\n電話：${r.phone}\n人數：${r.peopleCount}\n備註：${r.note || '無'}\n填單時間：${r.timestamp}`;
+        card.append(title, detail); root.append(card);
+      });
+      if (!rows.length) root.textContent = '沒有符合的預約紀錄。';
+    }
     loadSchedule();
   </script>
 </body>

@@ -401,7 +401,7 @@
       }
     }
 
-    let adminRows = [], adminGeneration = 0, adminTimer;
+    let adminRows = [], adminGeneration = 0, adminTimer, adminToken = '';
     function openAdmin() {
       closeAdmin();
       document.getElementById('adminModal').classList.add('show');
@@ -409,6 +409,8 @@
     }
     function closeAdmin() {
       adminGeneration++;
+      const oldToken = adminToken; adminToken = '';
+      if (oldToken) fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'adminLogout',token:oldToken}),cache:'no-store'}).catch(()=>{});
       clearTimeout(adminTimer);
       adminRows = [];
       document.getElementById('adminRecords').replaceChildren();
@@ -435,9 +437,10 @@
         const res = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body, cache:'no-store'});
         const result = await res.json();
         if (generation !== adminGeneration) return;
-        if (!result.success || !Array.isArray(result.bookings)) {
+        if (!result.success || !Array.isArray(result.bookings) || !result.token) {
           message.textContent = result.message || '登入失敗，請確認後端已更新。'; return;
         }
+        adminToken = result.token;
         adminRows = result.bookings;
         document.getElementById('adminForm').hidden = true;
         document.getElementById('adminPanel').hidden = false;
@@ -465,22 +468,21 @@
           info.textContent = `確認人員：${r.code || '—'}\n確認時間：${r.confirmedAt || '—'}\n館方備註：${r.adminNote || '無'}`;
           card.append(info);
         }
-        if (r.status === '已預約' && !r.code && !r.confirmedAt) {
+        if (r.status === '已預約' || r.status === '待回電確認') {
           const form = document.createElement('form'); form.className = 'form-group';
           const makeField = (label,type,max) => {
             const wrap = document.createElement('label'); wrap.textContent = label;
             const field = document.createElement('input'); field.type=type; field.maxLength=max;
             wrap.append(field); form.append(wrap); return field;
           };
-          const code=makeField('確認人員代碼（必填）','text',20); code.required=true; code.pattern='[A-Za-z0-9_\\-]{1,20}';
-          const note=makeField('館方處理備註（選填）','text',500);
-          const password=makeField('管理密碼（儲存驗證）','password',256); password.required=true; password.autocomplete='current-password';
+          const code=makeField('確認人員代碼（必填）','text',20); code.required=true; code.value=r.code||''; code.pattern='[A-Za-z0-9_\\-]{1,20}';
+          const note=makeField('館方處理備註（選填）','text',500); note.value=r.adminNote||'';
           const btn=document.createElement('button'); btn.type='submit'; btn.className='btn-submit'; btn.textContent='已回電確認・儲存';
           const msg=document.createElement('div'); msg.setAttribute('role','status'); form.append(btn,msg);
           form.addEventListener('submit',async e=>{
-            e.preventDefault(); if(!confirm('確定已完成回電確認？')) return;
+            e.preventDefault(); if(!adminToken) {msg.textContent='登入已逾時，請重新登入。';return;}
             const generation=adminGeneration; btn.disabled=true;
-            const body=JSON.stringify({action:'adminConfirm',password:password.value,row:r.row,key:r.key,code:code.value,note:note.value}); password.value='';
+            const body=JSON.stringify({action:'adminConfirm',token:adminToken,row:r.row,key:r.key,code:code.value,note:note.value});
             try {
               const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,cache:'no-store'});
               const result=await res.json(); if(generation!==adminGeneration)return;

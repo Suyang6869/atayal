@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>泰雅生活館｜預約管理後台</title>
+<style>
+:root{--green:#14532d;--red:#b02028;--pink:#ec407a;--cream:#f6f1e7;--ink:#222;--mut:#666;--line:#ddd3c0}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--cream);color:var(--ink)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px 48px}
+header{background:var(--green);color:#fff;text-align:center;padding:16px 12px 20px;border-radius:0 0 22px 22px}
+.band{display:flex;justify-content:center;gap:14px;margin-bottom:8px}
+.band i{width:15px;height:15px;transform:rotate(45deg);display:block}
+.band i:nth-child(4n+1){background:var(--red)}.band i:nth-child(4n+2){background:#111}.band i:nth-child(4n+3){background:#fff}.band i:nth-child(4n){background:#2e7d4f}
+header h1{margin:2px 0;font-size:28px;letter-spacing:2px}header p{margin:0;color:#ffdc78;font-weight:700}
+.card{background:#fff;border:2px solid var(--line);border-radius:20px;padding:20px;margin:16px 0}
+.demo{background:#fff3cd;border:2px dashed #c9a227;color:#7a5b00;border-radius:12px;padding:10px 14px;font-weight:700;margin:14px 0}
+label{display:block;font-weight:800;color:var(--green);margin:14px 0 6px}
+input,select{width:100%;border:2px solid #ccc;border-radius:12px;padding:12px;font-size:17px;font-family:inherit;background:#fff}
+.btn{border:0;background:var(--red);color:#fff;border-radius:14px;font-size:19px;font-weight:900;padding:14px 22px;cursor:pointer}
+.btn.green{background:var(--green)}.btn.ghost{background:#fff;color:var(--green);border:3px solid var(--green)}
+.btn.small{font-size:15px;padding:8px 14px;border-radius:10px}
+.err{background:#fde8e8;border:2px solid var(--red);color:var(--red);border-radius:12px;padding:12px 16px;font-weight:700;margin:12px 0;display:none}
+.ok{background:#e8f5ec;border:2px solid var(--green);color:var(--green);border-radius:12px;padding:12px 16px;font-weight:700;margin:12px 0;display:none}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.stat{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;text-align:center}
+.stat b{display:block;font-size:36px;color:var(--green)}
+.stat.hot b{color:var(--red)}
+.toolbar{display:grid;grid-template-columns:2fr 1fr auto auto;gap:10px;align-items:end}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:15px}
+th,td{border-bottom:1px solid #e7dfcd;padding:10px 8px;text-align:left;vertical-align:top}
+th{background:var(--green);color:#fff}
+tr.pending{background:#fff8e6}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;color:#fff;font-weight:800;font-size:14px;white-space:nowrap}
+.st-pending{background:#e08a00}.st-ok{background:var(--green)}.st-bad{background:#888}.st-done{background:#3366aa}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+h2{color:var(--green);margin:4px 0 8px}
+.tag{display:inline-flex;gap:8px;align-items:center;background:#f3ead8;border-radius:999px;padding:6px 8px 6px 14px;margin:4px;font-weight:700}
+.tag button{border:0;background:var(--red);color:#fff;border-radius:999px;width:26px;height:26px;cursor:pointer;font-weight:900}
+@media(max-width:720px){.cards{grid-template-columns:1fr 1fr}.toolbar{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="band"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1>泰雅生活館</h1><p>線上預約管理後台</p>
+</header>
+<div class="wrap">
+  <div id="demoBar" class="demo" style="display:none">示意模式：範例資料預覽（登入密碼請輸入 demo）。正式版請在 config.js 填入 Apps Script 網址，密碼在 Apps Script 的 Script Properties 設定。</div>
+  <div class="err" id="errBox"></div><div class="ok" id="okBox"></div>
+  <div id="loginCard" class="card" style="max-width:440px;margin:28px auto">
+    <h2>館員登入</h2>
+    <label>後台密碼</label>
+    <input type="password" id="pw" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <div style="margin-top:18px"><button class="btn" style="width:100%" onclick="login()">登入</button></div>
+  </div>
+  <div id="main" style="display:none">
+    <div class="cards">
+      <div class="stat hot"><b id="cPending">–</b>待確認</div>
+      <div class="stat"><b id="cToday">–</b>今日導覽</div>
+      <div class="stat"><b id="cWeek">–</b>本週團數</div>
+      <div class="stat"><b id="cMonthPeople">–</b>本月人數</div>
+    </div>
+    <div class="card">
+      <h2>預約名單</h2>
+      <div class="toolbar">
+        <div><label>搜尋（姓名／電話／團體／編號）</label><input id="q" oninput="renderTable()"></div>
+        <div><label>狀態</label><select id="fStatus" onchange="renderTable()">
+          <option value="">全部</option><option>待確認</option><option>已確認</option><option>已婉拒</option>
+          <option>已取消</option><option>已完成</option><option>未到</option></select></div>
+        <button class="btn green" onclick="loadAll()">重新整理</button>
+        <button class="btn ghost" onclick="exportCsv()">匯出 CSV</button>
+      </div>
+      <div class="tablewrap" style="margin-top:14px"><table>
+        <thead><tr><th>日期／時段</th><th>團體／人數</th><th>聯絡人</th><th>備註</th><th>狀態</th><th>處理</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>系統設定</h2>
+        <label>開放預約月數（1–3）</label><input type="number" id="sOpenMonths" min="1" max="3">
+        <label>最晚提前幾天預約</label><input type="number" id="sMinDays" min="0" max="30">
+        <label>每團最少人數</label><input type="number" id="sMinPeople" min="1">
+        <label>每團最多人數</label><input type="number" id="sMaxPeople" min="1">
+        <label>導覽時段（逗號分隔）</label><input id="sSlots" placeholder="08:30,10:00,14:30">
+        <label>館方通知 Email</label><input type="email" id="sEmail">
+        <label>線上取消期限（導覽前幾天）</label><input type="number" id="sCancelDays" min="0" max="30">
+        <div style="margin-top:18px"><button class="btn" onclick="saveSettings()">儲存設定</button></div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>休館／停約日期</h2>
+          <p style="color:var(--mut)">週一固定休館不用加；國定假日、活動日、維修日加在這裡。</p>
+          <div class="grid2">
+            <div><label>日期</label><input type="date" id="cdDate"></div>
+            <div><label>原因</label><input id="cdReason" placeholder="例：國定假日"></div>
+          </div>
+          <div style="margin-top:14px"><button class="btn green" onclick="addClosed()">新增停約日</button></div>
+          <div id="closedList" style="margin-top:12px"></div>
+        </div>
+        <div class="card">
+          <h2>每月統計</h2>
+          <div id="stats"></div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center"><button class="btn ghost" onclick="logout()">登出</button></div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script>
+"use strict";
+var API=(window.BOOKING_API_URL||"").trim(),DEMO=!API,PW="";
+var bookings=[],closedDates=[];
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function pad(n){return(n<10?"0":"")+n;}
+function dstr(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function showErr(m){var e=document.getElementById("errBox");e.textContent=m;e.style.display="block";setTimeout(function(){e.style.display="none";},5000);}
+function showOk(m){var e=document.getElementById("okBox");e.textContent=m;e.style.display="block";setTimeout(function(){e.style.display="none";},4000);}
+
+function api(action,payload){
+  payload=payload||{};payload.action=action;payload.password=PW;
+  if(DEMO)return demoApi(action,payload);
+  return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();})
+    .then(function(j){if(!j.ok)throw new Error(j.error||"error");return j.data;});
+}
+/* ---- 示意模式 ---- */
+var demoData=null;
+function demoInit(){
+  var base=new Date();base.setHours(0,0,0,0);
+  var mk=function(off,slot,group,people,contact,status){var d=new Date(base);d.setDate(d.getDate()+off);
+    return{id:"TY"+dstr(d).replace(/-/g,"")+"-00"+(off%9+1),created:dstr(base),date:dstr(d),slot:slot,group:group,people:people,
+      adults:"",children:"",contact:contact,mobile:"0912-345-678",email:"abc@example.com",needs:"",notes:"",status:status};};
+  demoData={bookings:[mk(0,"10:00","○○國小",35,"王小明","已確認"),mk(2,"08:30","△△社區發展協會",28,"李小華","待確認"),
+      mk(4,"10:00","□□旅行社",42,"陳大同","待確認"),mk(6,"14:30","◇◇大學",18,"林小美","已確認"),mk(-3,"08:30","☆☆幼兒園",24,"張老師","已完成")],
+    settings:{openMonths:2,minDaysAhead:3,minPeople:10,maxPeople:60,slots:["08:30","10:00","14:30"],notifyEmail:"pupu6869@gmail.com",cancelDaysBefore:2},
+    closed:[{date:dstr(new Date(base.getTime()+12*86400000)),reason:"活動日"}]};
+}
+function demoApi(action,p){
+  return new Promise(function(resolve,reject){setTimeout(function(){
+    if(p.password!=="demo")return reject(new Error("密碼錯誤"));
+    if(action==="adminLogin")return resolve({ok:true});
+    if(action==="adminList")return resolve({bookings:demoData.bookings});
+    if(action==="adminSettings"&&p.mode==="get")return resolve({settings:demoData.settings});
+    if(action==="adminSettings"){demoData.settings=p.settings;return resolve({settings:demoData.settings});}
+    if(action==="adminClosedDates"&&p.mode==="list")return resolve({closedDates:demoData.closed});
+    if(action==="adminClosedDates"&&p.mode==="add"){demoData.closed.push({date:p.date,reason:p.reason});return resolve({closedDates:demoData.closed});}
+    if(action==="adminClosedDates"&&p.mode==="remove"){demoData.closed=demoData.closed.filter(function(c){return c.date!==p.date;});return resolve({closedDates:demoData.closed});}
+    if(action==="adminUpdateStatus"){demoData.bookings.forEach(function(b){if(b.id===p.id)b.status=p.status;});return resolve({});}
+    if(action==="adminStats"){
+      var map={};demoData.bookings.forEach(function(b){if(b.status==="已取消"||b.status==="已婉拒")return;
+        var ym=b.date.slice(0,7);map[ym]=map[ym]||{month:ym,groups:0,people:0};map[ym].groups++;map[ym].people+=+b.people;});
+      return resolve({stats:Object.keys(map).sort().map(function(k){return map[k];})});
+    }
+    reject(new Error("unknown"));
+  },200);});
+}
+
+function login(){
+  PW=document.getElementById("pw").value;
+  api("adminLogin").then(function(){
+    document.getElementById("loginCard").style.display="none";
+    document.getElementById("main").style.display="block";
+    loadAll();
+  }).catch(function(e){showErr(e.message||"登入失敗");});
+}
+function logout(){PW="";document.getElementById("pw").value="";
+  document.getElementById("main").style.display="none";document.getElementById("loginCard").style.display="block";}
+function loadAll(){
+  Promise.all([api("adminList"),api("adminSettings",{mode:"get"}),api("adminClosedDates",{mode:"list"}),api("adminStats")])
+  .then(function(r){
+    bookings=r[0].bookings||[];fillSettings(r[1].settings);closedDates=r[2].closedDates||[];
+    renderCards();renderTable();renderClosed();renderStats(r[3].stats||[]);
+  }).catch(function(e){showErr(e.message||"讀取失敗");});
+}
+function renderCards(){
+  var today=dstr(new Date()),now=new Date();
+  var weekEnd=new Date(now);weekEnd.setDate(weekEnd.getDate()+7);
+  var ym=today.slice(0,7);
+  document.getElementById("cPending").textContent=bookings.filter(function(b){return b.status==="待確認";}).length;
+  document.getElementById("cToday").textContent=bookings.filter(function(b){return b.date===today&&b.status==="已確認";}).length;
+  document.getElementById("cWeek").textContent=bookings.filter(function(b){return b.date>=today&&b.date<=dstr(weekEnd)&&(b.status==="已確認"||b.status==="待確認");}).length;
+  document.getElementById("cMonthPeople").textContent=bookings.filter(function(b){return b.date.indexOf(ym)===0&&(b.status==="已確認"||b.status==="已完成");})
+    .reduce(function(s,b){return s+(+b.people||0);},0);
+}
+function statusClass(s){return s==="待確認"?"st-pending":s==="已確認"?"st-ok":(s==="已完成"?"st-done":"st-bad");}
+function filtered(){
+  var q=document.getElementById("q").value.trim(),st=document.getElementById("fStatus").value;
+  return bookings.filter(function(b){
+    if(st&&b.status!==st)return false;
+    if(!q)return true;
+    return [b.id,b.group,b.contact,b.mobile,b.email,b.date].join(" ").indexOf(q)>=0;
+  }).sort(function(a,b){return(a.date+a.slot)<(b.date+b.slot)?-1:1;});
+}
+function renderTable(){
+  var rows=filtered().map(function(b){
+    var acts="";
+    if(b.status==="待確認")acts='<button class="btn small green" onclick="setStatus(\''+b.id+'\',\'已確認\')">確認</button>'+
+      '<button class="btn small" onclick="setStatus(\''+b.id+'\',\'已婉拒\')">婉拒</button>';
+    else if(b.status==="已確認")acts='<button class="btn small green" onclick="setStatus(\''+b.id+'\',\'已完成\')">已完成</button>'+
+      '<button class="btn small" style="background:#888" onclick="setStatus(\''+b.id+'\',\'未到\')">未到</button>'+
+      '<button class="btn small" onclick="setStatus(\''+b.id+'\',\'已取消\')">取消</button>';
+    return '<tr class="'+(b.status==="待確認"?"pending":"")+'"><td><b>'+esc(b.date)+"</b><br>"+esc(b.slot)+"<br><small>"+esc(b.id)+"</small></td>"+
+      "<td><b>"+esc(b.group)+"</b><br>"+esc(b.people)+" 人"+(b.adults||b.children?"（成人 "+esc(b.adults||0)+"・兒童 "+esc(b.children||0)+"）":"")+"</td>"+
+      "<td>"+esc(b.contact)+"<br>"+esc(b.mobile)+"<br><small>"+esc(b.email)+"</small></td>"+
+      "<td>"+esc(b.needs||"")+(b.needs&&b.notes?"<br>":"")+esc(b.notes||"")+"</td>"+
+      '<td><span class="pill '+statusClass(b.status)+'">'+esc(b.status)+"</span></td>"+
+      '<td><div class="acts">'+acts+"</div></td></tr>";
+  }).join("");
+  document.getElementById("tbody").innerHTML=rows||'<tr><td colspan="6" style="text-align:center;color:var(--mut)">沒有符合的預約</td></tr>';
+}
+function setStatus(id,status){
+  if((status==="已婉拒"||status==="已取消")&&!confirm("確定要把這筆改成「"+status+"」嗎？系統會 Email 通知遊客。"))return;
+  api("adminUpdateStatus",{id:id,status:status}).then(function(){showOk("已更新為「"+status+"」");loadAll();})
+    .catch(function(e){showErr(e.message||"更新失敗");});
+}
+function fillSettings(s){
+  if(!s)return;
+  document.getElementById("sOpenMonths").value=s.openMonths;
+  document.getElementById("sMinDays").value=s.minDaysAhead;
+  document.getElementById("sMinPeople").value=s.minPeople;
+  document.getElementById("sMaxPeople").value=s.maxPeople;
+  document.getElementById("sSlots").value=(s.slots||[]).join(",");
+  document.getElementById("sEmail").value=s.notifyEmail||"";
+  document.getElementById("sCancelDays").value=s.cancelDaysBefore;
+}
+function saveSettings(){
+  var s={openMonths:+document.getElementById("sOpenMonths").value,
+    minDaysAhead:+document.getElementById("sMinDays").value,
+    minPeople:+document.getElementById("sMinPeople").value,
+    maxPeople:+document.getElementById("sMaxPeople").value,
+    slots:document.getElementById("sSlots").value.split(",").map(function(x){return x.trim();}).filter(Boolean),
+    notifyEmail:document.getElementById("sEmail").value.trim(),
+    cancelDaysBefore:+document.getElementById("sCancelDays").value};
+  api("adminSettings",{mode:"save",settings:s}).then(function(){showOk("設定已儲存，前台立刻生效");})
+    .catch(function(e){showErr(e.message||"儲存失敗");});
+}
+function renderClosed(){
+  document.getElementById("closedList").innerHTML=closedDates.length?closedDates.map(function(c){
+    return '<span class="tag">'+esc(c.date)+(c.reason?"・"+esc(c.reason):"")+
+      '<button onclick="removeClosed(\''+c.date+'\')" title="移除">×</button></span>';
+  }).join(""):'<span style="color:var(--mut)">目前沒有額外停約日</span>';
+}
+function addClosed(){
+  var date=document.getElementById("cdDate").value,reason=document.getElementById("cdReason").value.trim();
+  if(!date)return showErr("請選日期");
+  api("adminClosedDates",{mode:"add",date:date,reason:reason}).then(function(r){closedDates=r.closedDates;renderClosed();showOk("已新增停約日");})
+    .catch(function(e){showErr(e.message||"新增失敗");});
+}
+function removeClosed(date){
+  api("adminClosedDates",{mode:"remove",date:date}).then(function(r){closedDates=r.closedDates;renderClosed();})
+    .catch(function(e){showErr(e.message||"移除失敗");});
+}
+function renderStats(stats){
+  document.getElementById("stats").innerHTML=stats.length?
+    "<table style='min-width:0'><thead><tr><th>月份</th><th>團數</th><th>人數</th></tr></thead><tbody>"+
+    stats.map(function(s){return "<tr><td>"+esc(s.month)+"</td><td>"+s.groups+"</td><td>"+s.people+"</td></tr>";}).join("")+
+    "</tbody></table>":'<span style="color:var(--mut)">尚無資料</span>';
+}
+function exportCsv(){
+  var head=["預約編號","申請時間","預約日期","時段","團體名稱","總人數","成人","兒童","聯絡人","手機","Email","特殊需求","備註","狀態"];
+  var lines=[head.join(",")].concat(filtered().map(function(b){
+    return [b.id,b.created,b.date,b.slot,b.group,b.people,b.adults,b.children,b.contact,b.mobile,b.email,b.needs,b.notes,b.status]
+      .map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';}).join(",");
+  }));
+  var blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="泰雅生活館預約名單-"+dstr(new Date())+".csv";a.click();URL.revokeObjectURL(a.href);
+}
+if(DEMO){demoInit();document.getElementById("demoBar").style.display="block";}
+</script>
+</body>
+</html>

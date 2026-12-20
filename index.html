@@ -1,520 +1,459 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>泰雅生活館｜館內導覽線上預約</title>
-  <style>
-    :root {
-      --atayal-red: #9E2A2B;
-      --atayal-red-dark: #7A1C1D;
-      --atayal-black: #231F20;
-      --atayal-ramie: #F6F2EA;
-      --atayal-card: #FFFFFF;
-      --atayal-border: #E2D9C8;
-      --atayal-muted: #8C857B;
-    }
-
-    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
-
-    body {
-      margin: 0;
-      padding: 18px 14px 40px;
-      background-color: var(--atayal-ramie);
-      color: var(--atayal-black);
-    }
-
-    .container { max-width: 640px; margin: 0 auto; }
-
-    /* 泰雅菱形織紋飾條 */
-    .atayal-stripe {
-      height: 14px;
-      width: 100%;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='14' viewBox='0 0 36 14'%3E%3Crect width='36' height='14' fill='%23231F20'/%3E%3Cpolygon points='18,1 30,7 18,13 6,7' fill='%23B22222'/%3E%3Cpolygon points='18,3.5 24,7 18,10.5 12,7' fill='%23F6F2EA'/%3E%3Ccircle cx='18' cy='7' r='1.5' fill='%23231F20'/%3E%3Cpolygon points='0,2 5,7 0,12' fill='%23F6F2EA'/%3E%3Cpolygon points='36,2 31,7 36,12' fill='%23F6F2EA'/%3E%3C/svg%3E");
-      background-repeat: repeat-x;
-      background-position: center;
-    }
-
-    .header {
-      background: var(--atayal-black);
-      color: #FDFBF7;
-      border-radius: 12px;
-      overflow: hidden;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 12px rgba(35, 31, 32, 0.14);
-    }
-    .header-content { padding: 22px 20px 20px; }
-    .header-badge {
-      display: inline-block;
-      background: var(--atayal-red);
-      color: #fff;
-      font-size: 12px;
-      letter-spacing: 1.5px;
-      padding: 3px 10px;
-      border-radius: 4px;
-      margin-bottom: 10px;
-      font-weight: bold;
-    }
-    .header h1 { margin: 0 0 10px 0; font-size: 23px; letter-spacing: 1px; }
-    .header p { margin: 0; font-size: 14px; line-height: 1.75; color: #E6DFD3; }
-
-    .loading {
-      text-align: center;
-      padding: 48px 20px;
-      color: var(--atayal-muted);
-      font-size: 15px;
-    }
-
-    .day-card {
-      background: var(--atayal-card);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 14px;
-      border: 1px solid var(--atayal-border);
-      border-left: 5px solid var(--atayal-red);
-      box-shadow: 0 2px 6px rgba(35, 31, 32, 0.05);
-    }
-    .day-title {
-      font-weight: bold;
-      font-size: 16px;
-      margin-bottom: 12px;
-      color: var(--atayal-black);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .day-title::before { content: "❖"; color: var(--atayal-red); font-size: 14px; }
-
-    .slots-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-      gap: 9px;
-    }
-
-    .slot-btn {
-      padding: 10px 8px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      text-align: center;
-      line-height: 1.45;
-    }
-    .slot-available {
-      background: #FDF7F7;
-      color: var(--atayal-red);
-      border: 1.5px solid var(--atayal-red);
-    }
-    .slot-available:hover {
-      background: var(--atayal-red);
-      color: #FFFFFF;
-      transform: translateY(-1px);
-      box-shadow: 0 3px 8px rgba(158, 42, 43, 0.25);
-    }
-    .slot-booked {
-      background: #EFECE6;
-      color: #A09A90;
-      border: 1.5px solid #DFD9CE;
-      cursor: not-allowed;
-    }
-    .slot-status {
-      font-size: 12px;
-      font-weight: normal;
-      display: block;
-      margin-top: 2px;
-    }
-
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(35, 31, 32, 0.62);
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
-      backdrop-filter: blur(2px);
-    }
-    .modal-overlay.show { display: flex; }
-    .modal {
-      background: #FFFFFF;
-      width: 100%;
-      max-width: 420px;
-      max-height: 92vh;
-      overflow-y: auto;
-      border-radius: 12px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
-    }
-    .modal-body { padding: 20px; }
-    .modal h2 { margin: 0 0 10px 0; font-size: 19px; color: var(--atayal-black); letter-spacing: 0.5px; }
-    .selected-info {
-      background: var(--atayal-ramie);
-      border-left: 4px solid var(--atayal-red);
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: bold;
-      color: var(--atayal-red-dark);
-      margin-bottom: 16px;
-    }
-    .form-group { margin-bottom: 13px; }
-    .form-group label {
-      display: block;
-      font-size: 14px;
-      margin-bottom: 5px;
-      font-weight: bold;
-      color: var(--atayal-black);
-    }
-    .form-group input,
-    .form-group textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid #D5CEC0;
-      border-radius: 6px;
-      font-size: 15px;
-      background: #FCFBF8;
-      transition: border-color 0.15s;
-      resize: vertical;
-    }
-    .form-group input:focus,
-    .form-group textarea:focus {
-      outline: none;
-      border-color: var(--atayal-red);
-      background: #FFFFFF;
-    }
-    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
-    .btn-cancel {
-      flex: 1;
-      padding: 11px;
-      border: 1.5px solid #D5CEC0;
-      background: #FFFFFF;
-      color: var(--atayal-black);
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-cancel:hover { background: var(--atayal-ramie); }
-    .btn-submit {
-      flex: 2;
-      padding: 11px;
-      border: none;
-      background: var(--atayal-red);
-      color: #FFFFFF;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-      letter-spacing: 1px;
-    }
-    .btn-submit:hover { background: var(--atayal-red-dark); }
-    .btn-submit:disabled { background: #B8B2A8; cursor: not-allowed; }
-    .admin-entry { text-align:right; margin-bottom:14px; }
-    .admin-entry button { cursor:pointer; padding:9px 14px; color:var(--atayal-red); background:white; border:1px solid var(--atayal-red); border-radius:8px; font-weight:bold; }
-    .admin-record { border:1px solid var(--atayal-border); border-left:4px solid var(--atayal-red); border-radius:8px; padding:12px; margin:10px 0; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; }
-    #adminModal .modal { max-width:600px; }
-    #adminMessage { color:var(--atayal-red); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>泰雅生活館｜線上預約館內導覽</title>
+<style>
+:root{--green:#14532d;--red:#b02028;--pink:#ec407a;--cream:#f6f1e7;--ink:#222;--mut:#666;--line:#ddd3c0}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--cream);color:var(--ink)}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px 48px}
+header{background:var(--green);color:#fff;text-align:center;padding:14px 12px 20px;border-radius:0 0 22px 22px}
+.band{display:flex;justify-content:center;gap:14px;margin-bottom:8px}
+.band i{width:15px;height:15px;transform:rotate(45deg);display:block}
+.band i:nth-child(4n+1){background:var(--red)}.band i:nth-child(4n+2){background:#111}.band i:nth-child(4n+3){background:#fff}.band i:nth-child(4n){background:#2e7d4f}
+header h1{margin:2px 0;font-size:30px;letter-spacing:2px}
+header p{margin:0;color:#ffdc78;font-size:19px;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:16px 2px 6px}
+.free{color:var(--red);font-weight:800;font-size:18px}
+.note{color:var(--mut);font-size:15px;margin-top:3px}
+.lang{display:flex;border:2px solid var(--green);border-radius:12px;overflow:hidden;background:#fff;flex:none}
+.lang button{border:0;background:#fff;padding:8px 14px;font-size:16px;cursor:pointer;font-weight:700}
+.lang button.on{background:var(--red);color:#fff}
+.demo{background:#fff3cd;border:2px dashed #c9a227;color:#7a5b00;border-radius:12px;padding:10px 14px;font-weight:700;margin:12px 0}
+.guide{display:flex;align-items:flex-end;gap:4px;margin:14px 0}
+.bubble{background:var(--pink);color:#fff;border-radius:24px;padding:18px 20px;font-size:19px;line-height:1.55;font-weight:700;flex:1;position:relative;min-height:96px}
+.bubble:after{content:"";position:absolute;right:-14px;bottom:38px;border:8px solid transparent;border-left:16px solid var(--pink)}
+.bubble ul{margin:8px 0 0;padding-left:22px}
+.bubble li{margin:2px 0}
+.guide img{width:118px;height:auto;flex:none}
+.bigbtn{display:block;width:100%;border:0;border-radius:20px;background:var(--red);color:#fff;font-size:27px;font-weight:900;padding:20px 12px;cursor:pointer;margin:14px 0}
+.bigbtn small{display:block;font-size:15px;font-weight:400;color:#ffd9d9;margin-top:4px}
+.ghost{display:block;width:100%;border:3px solid var(--green);border-radius:18px;background:#fff;color:var(--green);font-size:20px;font-weight:800;padding:15px;cursor:pointer;margin:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:#e8f5ec;border:2px solid var(--green);color:var(--green);border-radius:999px;padding:7px 16px;font-weight:700}
+.card{background:#fff;border:2px solid var(--line);border-radius:20px;padding:18px;margin:14px 0}
+.stepbar{display:flex;gap:6px;margin:14px 0 4px}
+.stepbar i{flex:1;height:9px;border-radius:99px;background:#e3dac8}
+.stepbar i.on{background:var(--pink)}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px}
+.calhead b{font-size:21px;color:var(--green)}
+.calhead button{width:46px;height:46px;border-radius:12px;border:2px solid var(--green);background:#fff;color:var(--green);font-size:24px;cursor:pointer}
+.calhead button:disabled{opacity:.3;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .wd{text-align:center;font-weight:800;color:var(--mut);padding:4px 0}
+.cal .wd.sun{color:var(--red)}
+.day{border:2px solid #e5e5e5;border-radius:12px;background:#e8f5ec;padding:7px 2px 5px;text-align:center;cursor:pointer;font-size:18px;font-weight:800;min-height:58px}
+.day small{display:block;font-size:12px;font-weight:700}
+.day .ok{color:var(--green)}.day .part{color:var(--red)}
+.day.part{background:#fff3dc}.day.sel{background:var(--green);color:#fff;border-color:var(--green)}
+.day.sel small{color:#ffdc78}
+.day.off{background:#eee;color:#aaa;cursor:default}
+.day.off small{color:#b06060}
+.day.blank{background:transparent;border-color:transparent;cursor:default}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.slot{border:3px solid var(--green);background:#fff;border-radius:16px;padding:14px 4px;font-size:22px;font-weight:900;cursor:pointer}
+.slot small{display:block;font-size:14px;margin-top:3px}
+.slot.sel{background:var(--green);color:#fff}
+.slot:disabled{background:#e8e0cc;border-color:#cbbf9f;color:#555;cursor:default}
+label{display:block;font-weight:800;color:var(--green);margin:16px 0 6px;font-size:17px}
+input,textarea,select{width:100%;border:2px solid #ccc;border-radius:12px;padding:13px;font-size:18px;font-family:inherit;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:18px 0;font-size:16px;line-height:1.5}
+.consent input{width:24px;height:24px;flex:none;margin-top:2px}
+.nav{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:20px}
+.nav .back{border:3px solid var(--green);background:#fff;color:var(--green);border-radius:16px;font-size:19px;font-weight:800;padding:15px;cursor:pointer}
+.nav .next{border:0;background:var(--red);color:#fff;border-radius:16px;font-size:21px;font-weight:900;padding:15px;cursor:pointer}
+.err{background:#fde8e8;border:2px solid var(--red);color:var(--red);border-radius:12px;padding:12px 16px;font-weight:700;margin:12px 0;display:none}
+.sum{font-size:18px;line-height:2}
+.sum b{color:var(--green)}
+.status{display:inline-block;border-radius:999px;padding:5px 18px;color:#fff;font-weight:900;font-size:17px}
+.st-pending{background:#e08a00}.st-ok{background:var(--green)}.st-bad{background:#888}.st-done{background:#3366aa}
+.foot{color:var(--mut);text-align:center;font-size:15px;line-height:1.8;margin-top:22px}
+.hp{position:absolute;left:-9999px;top:-9999px}
+@media(max-width:420px){.guide img{width:96px}.bubble{font-size:17px}header h1{font-size:26px}}
+</style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div class="atayal-stripe"></div>
-      <div class="header-content">
-       <div class="header-badge">泰雅生活館｜線上預約導覽系統</div>
-        <h1>Atayal Life Museum – Online Tour Booking</h1>
-        <p>
-          ※ 須於參觀日 3 天前完成預約（每週一休館）。<br>
-          ※ 每日開放 3 場次（08:30、10:00、14:30），每場限預約 1 組。<br>
-          ※ 如預約成功，館所會來電通知確認。<br>
-          ※ Book at least 3 days in advance (Closed Mondays).<br>
-          ※ 3 daily sessions (08:30、10:00、14:30); 1 group per session.<br>
-          ※ We will call you once your booking is complete.
-        </p>
-      </div>
-      <div class="atayal-stripe"></div>
-    </div>
-
-    <div class="admin-entry"><button type="button" onclick="openAdmin()">🔒 館方管理</button></div>
-    <div id="scheduleList" class="loading">場次載入中，請稍候...</div>
+<header>
+  <div class="band"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1 id="hTitle">泰雅生活館</h1><p id="hSub">線上預約館內導覽</p>
+</header>
+<div class="wrap">
+  <div class="top">
+    <div><div class="free" id="tFree"></div><div class="note" id="tNote"></div></div>
+    <div class="lang"><button id="btnZh" class="on" onclick="setLang('zh')">中文</button><button id="btnEn" onclick="setLang('en')">English</button></div>
   </div>
+  <div id="demoBar" class="demo" style="display:none"></div>
+  <div id="app"></div>
+  <div class="foot" id="tFoot"></div>
+</div>
+<script src="config.js"></script>
+<script>
+"use strict";
+var API = (window.BOOKING_API_URL || "").trim();
+var DEMO = !API;
+var lang = "zh";
+var settings = {openMonths:2,minDaysAhead:3,minPeople:10,maxPeople:60,slots:["08:30","10:00","14:30"],cancelDaysBefore:2};
+var booked = [], closedDates = [];
+var view = "home", step = 1, calOffset = 0;
+var form = {date:"",slot:"",group:"",people:"",adults:"",children:"",contact:"",mobile:"",email:"",needs:"",notes:""};
+var mathQ = {a:0,b:0};
+var demoBookings = {};
 
-  <!-- 預約填寫視窗 -->
-  <div id="bookingModal" class="modal-overlay">
-    <div class="modal">
-      <div class="atayal-stripe"></div>
-      <div class="modal-body">
-        <h2>填寫預約資料</h2>
-        <div id="selectedInfo" class="selected-info"></div>
-        <form id="bookingForm" onsubmit="handleSubmit(event)">
-          <div class="form-group">
-            <label>聯絡人姓名 *</label>
-            <input type="text" id="name" required placeholder="請輸入姓名">
-          </div>
-          <div class="form-group">
-            <label>聯絡電話 *</label>
-            <input type="tel" id="phone" required placeholder="例如：0912-345678">
-          </div>
-          <div class="form-group">
-            <label>團體名稱 *</label>
-            <input type="text" id="groupName" required placeholder="個人參觀請填「個人」">
-          </div>
-          <div class="form-group">
-            <label>預計人數 *</label>
-            <input type="number" id="peopleCount" min="1" max="200" required placeholder="請輸入人數">
-          </div>
-          <div class="form-group">
-            <label>備註（選填）</label>
-            <textarea id="note" rows="3" placeholder="例如：需無障礙協助、年齡層、特殊需求等"></textarea>
-          </div>
-          <div class="modal-actions">
-            <button type="button" class="btn-cancel" onclick="closeModal()">取消</button>
-            <button type="submit" id="submitBtn" class="btn-submit">確認預約</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
+var T = {
+zh:{title:"泰雅生活館",sub:"線上預約館內導覽",free:"免費導覽・每團10–60人",note:"導覽以中文進行・每場一團・約40分鐘（導覽20分＋影片20分）",
+demo:"示意模式：目前是範例資料，畫面可預覽，但不會真的送出預約。正式版請在 config.js 填入 Apps Script 網址。",
+hello:"Lokah su！歡迎來預約～",bookedTitle:"本月這些時間已被預約：",noneBooked:"本月目前還沒有人預約，時間任你選！",
+others:"其他時間都可以選喔！",start:"▶ 開始預約",startSub:"小姐一步步問你，不用自己找欄位",query:"查詢／取消我的預約",
+chips:["時段 08:30","10:00","14:30","週一休館"],
+foot:"最晚3天前預約・請提前10分鐘到大廳集合・遲到15分鐘視同取消<br>送出後由館方人工確認，Email 通知結果・洽詢 03-9802143",
+q1:"你們想哪一天來？哪個時段方便呢？",q2:"你們是哪個團體？一共有幾個人呢？",q2b:"每團10到60人喔",
+q3:"留個聯絡方式吧！確認後我寄 Email 通知你們喔",q4:"我念一次，你們看看對不對喔！",
+next:"下一步",back:"上一步",submit:"送出預約",confirmNext:"下一步：確認資料",
+wd:["日","一","二","三","四","五","六"],canPick:"可選",partFull:"{n}場滿",closed:"休館",full:"已滿",
+avail:"可預約",taken:"已被預約",pending:"審核中",
+group:"團體名稱",people:"總人數",adults:"成人（選填）",children:"兒童（選填）",
+contact:"聯絡人姓名",mobile:"手機號碼",email:"Email",needs:"特殊需求（選填，如無障礙動線、停車）",notes:"備註（選填）",
+consent:"我同意館方使用以上資料聯絡與安排導覽（個資僅供預約使用）。",
+math:"小驗證：{a} + {b} = ?",mathPh:"請輸入答案",
+sumDate:"日期",sumSlot:"時段",sumGroup:"團體",sumPeople:"人數",sumContact:"聯絡人",sumMobile:"手機",sumEmail:"Email",
+sumGuide:"導覽：免費・中文導覽・約40分鐘（導覽20分＋影片20分）",sumWait:"送出後等館方人工確認，結果寄 Email 通知",
+doneTitle:"送出囉！",doneBody:"你的預約編號是",doneWait:"目前狀態：待確認。館方確認後會寄 Email 通知你，請記下編號，查詢時要用喔！",
+backHome:"回首頁",qTitle:"查詢我的預約",qAsk:"把預約編號和手機告訴我，我幫你找！",qId:"預約編號",qMobile:"手機號碼",qBtn:"查詢預約",
+qHint:"預約編號在送出後的畫面和 Email 裡・不用註冊帳號",found:"找到了！",cancelBtn:"取消這筆預約",
+cancelRule:"導覽前{n}天以前可線上取消，取消後 Email 通知館方。改期請取消後重新預約。",
+cancelLate:"已接近導覽日期，線上取消已關閉，請打電話給館方：03-9802143",
+cancelConfirm:"確定要取消這筆預約嗎？",cancelled:"已取消，時段已釋放。歡迎再來預約！",
+meet:"集合：泰雅生活館大廳（宜蘭縣大同鄉崙埤村朝陽60號）",
+st:{"待確認":"待確認","已確認":"已確認","已婉拒":"已婉拒","已取消":"已取消","已完成":"已完成","未到":"未到"},
+errPick:"請先選日期和時段喔",errGroup:"請填團體名稱",errPeople:"人數要介於10到60人喔",errContact:"請填聯絡人姓名",
+errMobile:"手機號碼格式不正確",errEmail:"Email 格式不正確",errConsent:"請勾選同意個資使用",errMath:"小驗證答案不對，再算一次喔",
+errNet:"連線失敗，請檢查網路後再試，或打電話 03-9802143",errNotFound:"找不到這筆預約，請檢查編號和手機",
+loading:"小姐確認中，請稍等…",monthFmt:"{y} 年 {m} 月"},
+en:{title:"Tayal Living Hall",sub:"Book a Guided Tour",free:"Free tour · Groups of 10–60",note:"Tour conducted in Chinese · One group per session · About 40 min (20-min tour + 20-min film)",
+demo:"Demo mode: sample data for preview only. Bookings are not really submitted. Fill in the Apps Script URL in config.js for the live version.",
+hello:"Lokah su! Welcome!",bookedTitle:"These times are already booked this month:",noneBooked:"No bookings yet this month — pick any time!",
+others:"All other times are available!",start:"▶ Start Booking",startSub:"Our guide will ask you step by step",query:"Check / Cancel My Booking",
+chips:["Sessions 08:30","10:00","14:30","Closed Mondays"],
+foot:"Book at least 3 days ahead · Arrive 10 minutes early · 15 minutes late = cancelled<br>Bookings are confirmed manually by the hall; result by email · Tel 03-9802143",
+q1:"Which day would you like to come? And which session?",q2:"What is your group name? How many people?",q2b:"Groups of 10 to 60, please",
+q3:"Leave your contact details! We will email you after confirmation.",q4:"Let me read it back — please check!",
+next:"Next",back:"Back",submit:"Submit Booking",confirmNext:"Next: Review",
+wd:["Su","Mo","Tu","We","Th","Fr","Sa"],canPick:"Open",partFull:"{n} full",closed:"Closed",full:"Full",
+avail:"Available",taken:"Booked",pending:"Pending",
+group:"Group name",people:"Total people",adults:"Adults (optional)",children:"Children (optional)",
+contact:"Contact person",mobile:"Mobile number",email:"Email",needs:"Special needs (optional, e.g. accessibility, parking)",notes:"Notes (optional)",
+consent:"I agree that the hall may use the above information to contact me and arrange the tour.",
+math:"Quick check: {a} + {b} = ?",mathPh:"Your answer",
+sumDate:"Date",sumSlot:"Session",sumGroup:"Group",sumPeople:"People",sumContact:"Contact",sumMobile:"Mobile",sumEmail:"Email",
+sumGuide:"Tour: Free · In Chinese · About 40 min (20-min tour + 20-min film)",sumWait:"After submitting, the hall confirms manually and emails you the result.",
+doneTitle:"Submitted!",doneBody:"Your booking ID is",doneWait:"Status: pending confirmation. The hall will email you once confirmed. Keep this ID for checking your booking!",
+backHome:"Back to Start",qTitle:"Check My Booking",qAsk:"Tell me your booking ID and mobile number!",qId:"Booking ID",qMobile:"Mobile number",qBtn:"Check Booking",
+qHint:"Your booking ID is on the confirmation screen and in your email · No account needed",found:"Found it!",cancelBtn:"Cancel This Booking",
+cancelRule:"You can cancel online until {n} days before the tour. To reschedule, cancel and book again.",
+cancelLate:"Online cancellation is closed. Please call the hall: 03-9802143",
+cancelConfirm:"Cancel this booking?",cancelled:"Cancelled. The session is released. You are welcome to book again!",
+meet:"Meet at: Tayal Living Hall lobby (No. 60, Chaoyang, Lunpi Village, Datong Township, Yilan)",
+st:{"待確認":"Pending","已確認":"Confirmed","已婉拒":"Declined","已取消":"Cancelled","已完成":"Completed","未到":"No-show"},
+errPick:"Please pick a date and session first.",errGroup:"Please enter your group name.",errPeople:"Group size must be 10 to 60.",
+errContact:"Please enter the contact person.",errMobile:"Mobile number looks incorrect.",errEmail:"Email looks incorrect.",
+errConsent:"Please tick the consent box.",errMath:"Wrong answer — please try again.",
+errNet:"Connection failed. Please retry, or call 03-9802143.",errNotFound:"Booking not found. Check the ID and mobile number.",
+loading:"One moment…",monthFmt:"{m}/{y}"}
+};
+function t(k){return T[lang][k];}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function pad(n){return (n<10?"0":"")+n;}
+function dstr(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function today0(){var d=new Date();d.setHours(0,0,0,0);return d;}
+function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function addMonths(d,n){var x=new Date(d);x.setMonth(x.getMonth()+n);return x;}
+function winStart(){return addDays(today0(),settings.minDaysAhead);}
+function winEnd(){return addMonths(today0(),settings.openMonths);}
+function bookedOn(date){return booked.filter(function(b){return b.date===date;});}
+function slotState(date,slot){var b=booked.filter(function(x){return x.date===date&&x.slot===slot;})[0];return b?b.status:null;}
+function fmtDate(ds){var p=ds.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);
+  if(lang==="zh")return (+p[1])+"/"+(+p[2])+"（"+T.zh.wd[d.getDay()]+"）";
+  return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]+", "+p[1]+"/"+p[2];}
 
-  <!-- 自訂提示視窗（取代瀏覽器預設彈窗） -->
-  <div id="alertModal" class="modal-overlay">
-    <div class="modal" style="max-width: 340px; text-align: center;">
-      <div class="atayal-stripe"></div>
-      <div class="modal-body">
-        <h2 style="margin-bottom: 12px; color: var(--atayal-red);">泰雅生活館</h2>
-        <p id="alertMessage" style="white-space: pre-line; line-height: 1.7; margin: 0 0 20px; font-size: 15px; color: var(--atayal-black);"></p>
-        <button type="button" class="btn-submit" style="width: 100%;" onclick="closeAlert()">確定</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="adminModal" class="modal-overlay">
-    <div class="modal"><div class="atayal-stripe"></div><div class="modal-body">
-      <h2>館方預約管理</h2>
-      <form id="adminForm" onsubmit="adminLogin(event)">
-        <div class="form-group"><label for="adminPassword">管理密碼</label><input id="adminPassword" type="password" required autocomplete="current-password"></div>
-        <button id="adminLoginBtn" class="btn-submit" type="submit">登入查詢</button>
-      </form>
-      <p id="adminMessage" role="status"></p>
-      <section id="adminPanel" hidden>
-        <div class="form-group"><label for="adminSearch">搜尋日期、姓名、團體或電話</label><input id="adminSearch" oninput="renderAdmin()" placeholder="輸入關鍵字"></div>
-        <p id="adminSummary"></p><div id="adminRecords"></div>
-      </section>
-      <div class="modal-actions"><button class="btn-cancel" type="button" onclick="closeAdmin()">關閉／登出</button></div>
-    </div></div>
-  </div>
-  <script>
-    // 你的 Google Apps Script 後端 API 網址
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzIAGNcN59IQKuIX43_dagFLQmu0wFZ3jT0xjIkG1EzwGk9eXNwxrblu4IUzf29qyNf/exec';
-
-    let currentSelection = null;
-
-    async function loadSchedule() {
-      const container = document.getElementById('scheduleList');
-      container.innerHTML = '<div class="loading">場次載入中，請稍候...</div>';
-      try {
-        const res = await fetch(API_URL);
-        const days = await res.json();
-        renderSchedule(days);
-      } catch (err) {
-        container.innerHTML = '<div class="loading">載入失敗，請重新整理頁面。</div>';
-      }
+function api(action,payload){
+  payload=payload||{};payload.action=action;
+  if(DEMO)return demoApi(action,payload);
+  return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();})
+    .then(function(j){if(!j.ok)throw new Error(j.error||"error");return j.data;});
+}
+/* ---- 示意模式範例資料 ---- */
+function demoInit(){
+  var base=today0(),mk=function(off,slot,st){return{date:dstr(addDays(base,off)),slot:slot,status:st};};
+  booked=[mk(4,"10:00","已確認"),mk(6,"08:30","已確認"),mk(7,"14:30","待確認"),mk(10,"10:00","已確認"),mk(15,"08:30","待確認")];
+  closedDates=[];
+  var id="TY"+dstr(addDays(base,9)).replace(/-/g,"")+"-001";
+  demoBookings[id]={id:id,date:dstr(addDays(base,9)),slot:"08:30",group:lang==="zh"?"○○國小":"Sample School",people:35,contact:"王小明",mobile:"0912345678",email:"abc@example.com",status:"已確認"};
+}
+function demoApi(action,p){
+  return new Promise(function(resolve,reject){setTimeout(function(){
+    if(action==="getPublic")return resolve({settings:settings,booked:booked,closedDates:closedDates});
+    if(action==="createBooking"){
+      if(slotState(p.date,p.slot))return reject(new Error(t("taken")));
+      var id="TY"+p.date.replace(/-/g,"")+"-"+pad(Object.keys(demoBookings).length+2);
+      demoBookings[id]={id:id,date:p.date,slot:p.slot,group:p.group,people:p.people,contact:p.contact,mobile:p.mobile,email:p.email,status:"待確認"};
+      booked.push({date:p.date,slot:p.slot,status:"待確認"});
+      return resolve({id:id,status:"待確認"});
     }
-
-    function renderSchedule(days) {
-      const container = document.getElementById('scheduleList');
-      if (!days || days.length === 0) {
-        container.innerHTML = '<div class="loading">目前無可預約場次。</div>';
-        return;
-      }
-
-      container.innerHTML = days.map(day => {
-        const buttonsHtml = day.slots.map(slot => {
-          if (slot.booked) {
-            return `<button class="slot-btn slot-booked" disabled>${slot.name}<span class="slot-status">已預約</span></button>`;
-          }
-          return `<button class="slot-btn slot-available" onclick="openModal('${day.dateStr}', '${day.displayDate}', '${slot.name}')">${slot.name}<span class="slot-status">可預約</span></button>`;
-        }).join('');
-
-        return `
-          <div class="day-card">
-            <div class="day-title">${day.displayDate}</div>
-            <div class="slots-row">${buttonsHtml}</div>
-          </div>
-        `;
-      }).join('');
+    if(action==="queryBooking"){
+      var b=demoBookings[p.id];
+      if(!b||b.mobile.replace(/\D/g,"")!==String(p.mobile).replace(/\D/g,""))return reject(new Error(t("errNotFound")));
+      return resolve(b);
     }
+    if(action==="cancelBooking"){
+      var c=demoBookings[p.id];if(!c)return reject(new Error(t("errNotFound")));
+      c.status="已取消";booked=booked.filter(function(x){return!(x.date===c.date&&x.slot===c.slot);});
+      return resolve(c);
+    }
+    reject(new Error("unknown"));
+  },250);});
+}
 
-    function openModal(dateStr, displayDate, slot) {
-      currentSelection = { dateStr, displayDate, slot };
-      document.getElementById('selectedInfo').textContent = `${displayDate} ${slot}`;
-      document.getElementById('bookingForm').reset();
-      document.getElementById('bookingModal').classList.add('show');
-    }
+function setLang(l){lang=l;document.getElementById("btnZh").className=l==="zh"?"on":"";document.getElementById("btnEn").className=l==="en"?"on":"";render();}
+function guideHtml(lines){
+  return '<div class="guide"><div class="bubble">'+lines+'</div><img class="guide-img" src="guide-point.png" onerror="this.onerror=null;this.src=\'guide.png\'" alt="Q版導覽員"></div>';
+}
+function errHtml(){return '<div class="err" id="errBox"></div>';}
+function showErr(msg){var e=document.getElementById("errBox");if(e){e.textContent=msg;e.style.display="block";e.scrollIntoView({behavior:"smooth",block:"center"});}}
 
-    function closeModal() {
-      document.getElementById('bookingModal').classList.remove('show');
-    }
+function render(){
+  document.getElementById("hTitle").textContent=t("title");
+  document.getElementById("hSub").textContent=t("sub");
+  document.getElementById("tFree").textContent=t("free");
+  document.getElementById("tNote").textContent=t("note");
+  document.getElementById("tFoot").innerHTML=t("foot");
+  var db=document.getElementById("demoBar");db.style.display=DEMO?"block":"none";db.textContent=t("demo");
+  if(view==="home")renderHome();else if(view==="book")renderStep();else if(view==="query")renderQuery();
+}
+function renderHome(){
+  var now=new Date(),ym=now.getFullYear()+"-"+pad(now.getMonth()+1);
+  var mine=booked.filter(function(b){return b.date.indexOf(ym)===0;}).sort(function(a,b){return(a.date+a.slot)<(b.date+b.slot)?-1:1;});
+  var list=mine.length?("<ul>"+mine.slice(0,6).map(function(b){return "<li>"+fmtDate(b.date)+" "+b.slot+"</li>";}).join("")+"</ul>"):("<br>"+t("noneBooked"));
+  var chips=t("chips").map(function(c){return '<span class="chip">'+esc(c)+"</span>";}).join("");
+  document.getElementById("app").innerHTML=
+    guideHtml(esc(t("hello"))+"<br>"+esc(t("bookedTitle"))+list)+
+    '<div style="font-weight:800;color:var(--green);font-size:19px">'+esc(t("others"))+"</div>"+
+    '<div class="chips">'+chips+"</div>"+
+    '<button class="bigbtn" onclick="startBook()">'+esc(t("start"))+"<small>"+esc(t("startSub"))+"</small></button>"+
+    '<button class="ghost" onclick="goQuery()">'+esc(t("query"))+"</button>";
+}
+function startBook(){view="book";step=1;calOffset=0;render();}
+function goQuery(){view="query";render();}
+function goHome(){view="home";render();}
 
-    function showAlert(message) {
-      document.getElementById('alertMessage').textContent = message;
-      document.getElementById('alertModal').classList.add('show');
-    }
+function stepHead(q){
+  var bars="";for(var i=1;i<=4;i++)bars+='<i class="'+(i<=step?"on":"")+'"></i>';
+  return '<div class="stepbar">'+bars+"</div>"+guideHtml(q)+errHtml();
+}
+function navHtml(nextLabel,nextFn){
+  return '<div class="nav"><button class="back" onclick="prevStep()">'+esc(t("back"))+'</button>'+
+    '<button class="next" onclick="'+nextFn+'">'+esc(nextLabel)+"</button></div>";
+}
+function prevStep(){if(step>1){step--;render();}else goHome();}
 
-    function closeAlert() {
-      document.getElementById('alertModal').classList.remove('show');
+function renderStep(){
+  if(step===1)renderStep1();else if(step===2)renderStep2();else if(step===3)renderStep3();else renderStep4();
+  window.scrollTo(0,0);
+}
+function renderStep1(){
+  var base=new Date(today0().getFullYear(),today0().getMonth()+calOffset,1);
+  var y=base.getFullYear(),m=base.getMonth();
+  var first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
+  var maxOff=(winEnd().getFullYear()-today0().getFullYear())*12+(winEnd().getMonth()-today0().getMonth());
+  var html=stepHead(esc(t("q1")))+'<div class="card"><div class="calhead">'+
+    '<button onclick="calMove(-1)" '+(calOffset<=0?"disabled":"")+'>‹</button><b>'+
+    t("monthFmt").replace("{y}",y).replace("{m}",m+1)+'</b>'+
+    '<button onclick="calMove(1)" '+(calOffset>=maxOff?"disabled":"")+'>›</button></div><div class="cal">';
+  t("wd").forEach(function(w,i){html+='<div class="wd'+(i===0?" sun":"")+'">'+w+"</div>";});
+  for(var i=0;i<first.getDay();i++)html+='<div class="day blank"></div>';
+  for(var d=1;d<=days;d++){
+    var dt=new Date(y,m,d),ds=dstr(dt);
+    var off=dt<winStart()||dt>winEnd(),mon=dt.getDay()===1,closed=closedDates.indexOf(ds)>=0;
+    var nb=bookedOn(ds).length,full=nb>=settings.slots.length;
+    if(off||mon||closed||full){
+      html+='<div class="day off">'+d+"<small>"+((mon||closed)?t("closed"):(full?t("full"):""))+"</small></div>";
+    }else{
+      html+='<div class="day'+(nb?" part":"")+(form.date===ds?" sel":"")+'" onclick="pickDate(\''+ds+'\')">'+d+
+        '<small class="'+(nb?"part":"ok")+'">'+(nb?t("partFull").replace("{n}",nb):t("canPick"))+"</small></div>";
     }
+  }
+  html+="</div>";
+  if(form.date){
+    html+='<div class="slots">'+settings.slots.map(function(s){
+      var st=slotState(form.date,s);
+      if(st)return '<button class="slot" disabled>'+s+"<small>"+(st==="待確認"?t("pending"):t("taken"))+"</small></button>";
+      return '<button class="slot'+(form.slot===s?" sel":"")+'" onclick="pickSlot(\''+s+'\')">'+s+"<small>"+t("avail")+"</small></button>";
+    }).join("")+"</div>";
+  }
+  html+="</div>"+navHtml(t("next"),"next1()");
+  document.getElementById("app").innerHTML=html;
+}
+function calMove(n){calOffset+=n;renderStep1();}
+function pickDate(ds){form.date=ds;if(form.slot&&slotState(ds,form.slot))form.slot="";renderStep1();}
+function pickSlot(s){form.slot=s;renderStep1();}
+function next1(){if(!form.date||!form.slot)return showErr(t("errPick"));step=2;render();}
 
-    async function handleSubmit(e) {
-      e.preventDefault();
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.textContent = '預約處理中...';
+function field(id,label,val,type,ph){
+  return "<label>"+esc(label)+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(val)+'" placeholder="'+esc(ph||"")+'">';
+}
+function renderStep2(){
+  document.getElementById("app").innerHTML=stepHead(esc(t("q2"))+"<br>"+esc(t("q2b")))+'<div class="card">'+
+    field("fGroup",t("group"),form.group)+
+    field("fPeople",t("people"),form.people,"number")+
+    '<div class="row"><div>'+field("fAdults",t("adults"),form.adults,"number")+"</div><div>"+
+    field("fChildren",t("children"),form.children,"number")+"</div></div></div>"+
+    navHtml(t("next"),"next2()");
+}
+function next2(){
+  form.group=document.getElementById("fGroup").value.trim();
+  form.people=document.getElementById("fPeople").value.trim();
+  form.adults=document.getElementById("fAdults").value.trim();
+  form.children=document.getElementById("fChildren").value.trim();
+  if(!form.group)return showErr(t("errGroup"));
+  var n=+form.people;
+  if(!n||n<settings.minPeople||n>settings.maxPeople)return showErr(t("errPeople"));
+  step=3;render();
+}
+function renderStep3(){
+  mathQ={a:2+Math.floor(Math.random()*8),b:2+Math.floor(Math.random()*8)};
+  document.getElementById("app").innerHTML=stepHead(esc(t("q3")))+'<div class="card">'+
+    field("fContact",t("contact"),form.contact)+
+    field("fMobile",t("mobile"),form.mobile,"tel","0912-345-678")+
+    field("fEmail",t("email"),form.email,"email","abc@example.com")+
+    field("fNeeds",t("needs"),form.needs)+
+    "<label>"+esc(t("notes"))+'</label><textarea id="fNotes" rows="2">'+esc(form.notes)+"</textarea>"+
+    field("fMath",t("math").replace("{a}",mathQ.a).replace("{b}",mathQ.b),"","number",t("mathPh"))+
+    '<input class="hp" id="fHp" tabindex="-1" autocomplete="off">'+
+    '<label class="consent"><input type="checkbox" id="fConsent"><span>'+esc(t("consent"))+"</span></label></div>"+
+    navHtml(t("confirmNext"),"next3()");
+}
+function next3(){
+  form.contact=document.getElementById("fContact").value.trim();
+  form.mobile=document.getElementById("fMobile").value.trim();
+  form.email=document.getElementById("fEmail").value.trim();
+  form.needs=document.getElementById("fNeeds").value.trim();
+  form.notes=document.getElementById("fNotes").value.trim();
+  if(!form.contact)return showErr(t("errContact"));
+  if(form.mobile.replace(/\D/g,"").length<9)return showErr(t("errMobile"));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))return showErr(t("errEmail"));
+  if(document.getElementById("fHp").value)return showErr(t("errMath"));
+  if(+document.getElementById("fMath").value!==mathQ.a+mathQ.b)return showErr(t("errMath"));
+  if(!document.getElementById("fConsent").checked)return showErr(t("errConsent"));
+  step=4;render();
+}
+function renderStep4(){
+  document.getElementById("app").innerHTML=stepHead(esc(t("q4")))+'<div class="card sum">'+
+    "<b>"+t("sumDate")+"：</b>"+fmtDate(form.date)+"<br>"+
+    "<b>"+t("sumSlot")+"：</b>"+form.slot+"<br>"+
+    "<b>"+t("sumGroup")+"：</b>"+esc(form.group)+"<br>"+
+    "<b>"+t("sumPeople")+"：</b>"+esc(form.people)+"<br>"+
+    "<b>"+t("sumContact")+"：</b>"+esc(form.contact)+"<br>"+
+    "<b>"+t("sumMobile")+"：</b>"+esc(form.mobile)+"<br>"+
+    "<b>"+t("sumEmail")+"：</b>"+esc(form.email)+"<br>"+
+    '<span style="color:var(--red);font-weight:800">'+esc(t("sumGuide"))+"</span></div>"+
+    '<div class="card" style="background:#fff8e6;text-align:center;font-weight:800;color:var(--red)">'+esc(t("sumWait"))+"</div>"+
+    navHtml(t("submit"),"doSubmit()");
+}
+function doSubmit(){
+  showErr(t("loading"));
+  api("createBooking",{date:form.date,slot:form.slot,group:form.group,people:+form.people,
+    adults:form.adults?+form.adults:"",children:form.children?+form.children:"",
+    contact:form.contact,mobile:form.mobile,email:form.email,needs:form.needs,notes:form.notes,lang:lang})
+  .then(function(r){
+    booked.push({date:form.date,slot:form.slot,status:"待確認"});
+    document.getElementById("app").innerHTML=guideHtml(esc(t("doneTitle")))+
+      '<div class="card" style="text-align:center"><div>'+esc(t("doneBody"))+'</div>'+
+      '<div style="font-size:32px;font-weight:900;color:var(--green);margin:10px 0">'+esc(r.id)+"</div>"+
+      "<p>"+esc(t("doneWait"))+"</p></div>"+
+      '<button class="bigbtn" onclick="goHome()">'+esc(t("backHome"))+"</button>";
+    form={date:"",slot:"",group:"",people:"",adults:"",children:"",contact:"",mobile:"",email:"",needs:"",notes:""};
+    window.scrollTo(0,0);
+  }).catch(function(e){showErr(e.message||t("errNet"));});
+}
 
-      const formData = {
-        dateStr: currentSelection.dateStr,
-        displayDate: currentSelection.displayDate,
-        slot: currentSelection.slot,
-        name: document.getElementById('name').value,
-        phone: document.getElementById('phone').value,
-        groupName: document.getElementById('groupName').value,
-        peopleCount: document.getElementById('peopleCount').value,
-        note: document.getElementById('note').value
-      };
+var lastQuery=null;
+function renderQuery(){
+  document.getElementById("app").innerHTML=guideHtml(esc(t("qAsk")))+errHtml()+'<div class="card">'+
+    field("qId",t("qId"),"","text","TY20261225-001")+
+    field("qMobile",t("qMobile"),"","tel","0912-345-678")+
+    '<button class="bigbtn" onclick="doQuery()">'+esc(t("qBtn"))+"</button>"+
+    '<div style="text-align:center;color:var(--mut)">'+esc(t("qHint"))+"</div></div>"+
+    '<button class="ghost" onclick="goHome()">'+esc(t("backHome"))+"</button><div id=\"qResult\"></div>";
+}
+function statusClass(s){return s==="待確認"?"st-pending":s==="已確認"?"st-ok":(s==="已完成"?"st-done":"st-bad");}
+function doQuery(){
+  var id=document.getElementById("qId").value.trim(),mob=document.getElementById("qMobile").value.trim();
+  api("queryBooking",{id:id,mobile:mob}).then(function(b){
+    lastQuery={id:id,mobile:mob};
+    var canCancel=(b.status==="待確認"||b.status==="已確認")&&
+      (new Date(b.date+"T00:00:00")-today0())/86400000>=settings.cancelDaysBefore;
+    var active=b.status==="待確認"||b.status==="已確認";
+    document.getElementById("qResult").innerHTML='<div class="card sum">'+
+      '<span class="status '+statusClass(b.status)+'">'+esc(t("st")[b.status]||b.status)+"</span><br>"+
+      "<b>"+t("sumDate")+"：</b>"+fmtDate(b.date)+"<br><b>"+t("sumSlot")+"：</b>"+esc(b.slot)+"<br>"+
+      "<b>"+t("sumGroup")+"：</b>"+esc(b.group)+"・"+esc(b.people)+"<br>"+
+      "<b>"+t("sumContact")+"：</b>"+esc(b.contact)+"<br>"+esc(t("meet"))+"</div>"+
+      (active?(canCancel?'<button class="ghost" style="border-color:var(--red);color:var(--red)" onclick="doCancel()">'+esc(t("cancelBtn"))+"</button>"+
+        '<div style="text-align:center;color:var(--mut)">'+esc(t("cancelRule").replace("{n}",settings.cancelDaysBefore))+"</div>"
+        :'<div class="card" style="text-align:center;font-weight:800;color:var(--red)">'+esc(t("cancelLate"))+"</div>"):"");
+  }).catch(function(e){showErr(e.message||t("errNotFound"));});
+}
+function doCancel(){
+  if(!confirm(t("cancelConfirm")))return;
+  api("cancelBooking",lastQuery).then(function(){
+    document.getElementById("qResult").innerHTML='<div class="card" style="text-align:center;font-weight:800">'+esc(t("cancelled"))+"</div>";
+    loadPublic();
+  }).catch(function(e){showErr(e.message||t("errNet"));});
+}
 
-      try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(formData)
-        });
-        const result = await res.json();
-        closeModal();
-        showAlert(result.message);
-        loadSchedule();
-      } catch (err) {
-        showAlert('送出失敗，請檢查網路連線後重試。');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '確認預約';
-      }
-    }
+function loadPublic(){
+  return api("getPublic").then(function(d){
+    if(d.settings)settings=Object.assign(settings,d.settings);
+    booked=d.booked||[];closedDates=d.closedDates||[];
+  }).catch(function(){});
+}
+/* Q版導覽員動畫：說話時嘴巴開合＋手舉起放下，休息時眨眼；不晃動整張圖 */
+(function(){
+  var FRAMES={point:"guide-point.png",open:"guide-open.png",closed:"guide-closed.png",blink:"guide-blink.png"};
+  Object.keys(FRAMES).forEach(function(k){var i=new Image();i.src=FRAMES[k];});
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var talking=false,talkTimer=null,lastBubble="";
+  function img(){return document.querySelector(".guide-img");}
+  function setFrame(k){var el=img();if(el&&el.getAttribute("src")!==FRAMES[k])el.src=FRAMES[k];}
+  function talk(){
+    var el=img();if(!el)return;
+    talking=true;clearTimeout(talkTimer);
+    var seq=["point","closed","point","closed","point","open","closed","open","closed","point"];
+    var i=0;
+    (function next(){
+      if(i>=seq.length){talking=false;setFrame("point");return;}
+      setFrame(seq[i++]);talkTimer=setTimeout(next,260);
+    })();
+  }
+  function watch(){
+    var b=document.querySelector(".guide .bubble");
+    var txt=b?b.textContent:"";
+    if(txt&&txt!==lastBubble){lastBubble=txt;talk();}
+  }
+  var app=document.getElementById("app");
+  if(app&&window.MutationObserver)new MutationObserver(watch).observe(app,{childList:true,subtree:true});
+  setInterval(function(){ /* 眨眼 */
+    if(talking||!img())return;
+    setFrame("blink");setTimeout(function(){if(!talking)setFrame("point");},160);
+  },3400);
+  watch();
+})();
 
-    let adminRows = [], adminGeneration = 0, adminTimer, adminToken = '';
-    function openAdmin() {
-      closeAdmin();
-      document.getElementById('adminModal').classList.add('show');
-      document.getElementById('adminPassword').focus();
-    }
-    function closeAdmin() {
-      adminGeneration++;
-      const oldToken = adminToken; adminToken = '';
-      if (oldToken) fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'adminLogout',token:oldToken}),cache:'no-store'}).catch(()=>{});
-      clearTimeout(adminTimer);
-      adminRows = [];
-      document.getElementById('adminRecords').replaceChildren();
-      document.getElementById('adminSummary').textContent = '';
-      document.getElementById('adminMessage').textContent = '';
-      document.getElementById('adminSearch').value = '';
-      document.getElementById('adminForm').reset();
-      document.getElementById('adminForm').hidden = false;
-      document.getElementById('adminLoginBtn').disabled = false;
-      document.getElementById('adminPanel').hidden = true;
-      document.getElementById('adminModal').classList.remove('show');
-    }
-    async function adminLogin(e) {
-      e.preventDefault();
-      const generation = ++adminGeneration;
-      const btn = document.getElementById('adminLoginBtn');
-      const field = document.getElementById('adminPassword');
-      const message = document.getElementById('adminMessage');
-      btn.disabled = true;
-      message.textContent = '驗證中…';
-      const body = JSON.stringify({action:'adminLogin', password:field.value});
-      field.value = '';
-      try {
-        const res = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body, cache:'no-store'});
-        const result = await res.json();
-        if (generation !== adminGeneration) return;
-        if (!result.success || !Array.isArray(result.bookings) || !result.token) {
-          message.textContent = result.message || '登入失敗，請確認後端已更新。'; return;
-        }
-        adminToken = result.token;
-        adminRows = result.bookings;
-        document.getElementById('adminForm').hidden = true;
-        document.getElementById('adminPanel').hidden = false;
-        message.textContent = '登入成功；15 分鐘後自動關閉。重新查詢最新紀錄請登出再登入。';
-        renderAdmin();
-        adminTimer = setTimeout(closeAdmin, 15 * 60 * 1000);
-      } catch (err) {
-        if (generation === adminGeneration) message.textContent = '連線失敗，請確認網路及部署設定。';
-      } finally { if (generation === adminGeneration) btn.disabled = false; }
-    }
-    function renderAdmin() {
-      const q = document.getElementById('adminSearch').value.trim().toLowerCase();
-      const rows = adminRows.filter(r => [r.date,r.slot,r.name,r.phone,r.groupName,r.status,r.code,r.status === "已預約" ? "待回電確認" : r.status].some(v => String(v || '').toLowerCase().includes(q)));
-      const active = rows.filter(r => r.status !== '已取消');
-      document.getElementById('adminSummary').textContent = `符合 ${rows.length} 筆｜未取消 ${active.length} 筆｜預計 ${active.reduce((n,r)=>n+(Number(r.peopleCount)||0),0)} 人`;
-      const root = document.getElementById('adminRecords'); root.replaceChildren();
-      rows.forEach(r => {
-        const card = document.createElement('div'); card.className = 'admin-record';
-        const title = document.createElement('strong'); title.textContent = `${r.date}　${r.slot}　｜　${r.status === '已預約' ? '待回電確認' : r.status}`;
-        const detail = document.createElement('div');
-        detail.textContent = `團體：${r.groupName}\n聯絡人：${r.name}\n電話：${r.phone}\n人數：${r.peopleCount}\n備註：${r.note || '無'}\n填單時間：${r.timestamp}`;
-        card.append(title, detail);
-        if (r.confirmedAt || r.code) {
-          const info = document.createElement('div');
-          info.textContent = `確認人員：${r.code || '—'}\n確認時間：${r.confirmedAt || '—'}\n館方備註：${r.adminNote || '無'}`;
-          card.append(info);
-        }
-        if (r.status === '已預約' || r.status === '待回電確認') {
-          const form = document.createElement('form'); form.className = 'form-group';
-          const makeField = (label,type,max) => {
-            const wrap = document.createElement('label'); wrap.textContent = label;
-            const field = document.createElement('input'); field.type=type; field.maxLength=max;
-            wrap.append(field); form.append(wrap); return field;
-          };
-          const code=makeField('確認人員代碼（必填）','text',20); code.required=true; code.value=r.code||''; code.pattern='[A-Za-z0-9_\\-]{1,20}';
-          const note=makeField('館方處理備註（選填）','text',500); note.value=r.adminNote||'';
-          const btn=document.createElement('button'); btn.type='submit'; btn.className='btn-submit'; btn.textContent='已回電確認・儲存';
-          const msg=document.createElement('div'); msg.setAttribute('role','status'); form.append(btn,msg);
-          form.addEventListener('submit',async e=>{
-            e.preventDefault(); if(!adminToken) {msg.textContent='登入已逾時，請重新登入。';return;}
-            const generation=adminGeneration; btn.disabled=true;
-            const body=JSON.stringify({action:'adminConfirm',token:adminToken,row:r.row,key:r.key,code:code.value,note:note.value});
-            try {
-              const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,cache:'no-store'});
-              const result=await res.json(); if(generation!==adminGeneration)return;
-              if(!result.success || result.status!=='已回電確認'){msg.textContent=result.message||'儲存失敗';return;}
-              Object.assign(r,result.booking || {status:result.status,code:result.code,confirmedAt:result.confirmedAt,adminNote:result.adminNote});
-              document.getElementById('adminMessage').textContent='已儲存回電確認。'; renderAdmin();
-            } catch(e){if(generation===adminGeneration)msg.textContent='連線失敗，請重新登入確認是否已儲存。';}
-            finally{btn.disabled=false;}
-          });
-          card.append(form);
-        }
-        if (r.editedAt) { const audit=document.createElement('div'); audit.textContent=`最後修改：${r.editedBy} ／ ${r.editedAt}`; card.append(audit); }
-        if (r.status !== '已取消') {
-          const edit=document.createElement('button'); edit.type='button'; edit.className='btn-cancel'; edit.textContent='編輯預約資料';
-          edit.onclick=()=>{ if(card.querySelector('.edit-booking'))return; edit.hidden=true;
-            const form=document.createElement('form'); form.className='form-group edit-booking';
-            const fields={};
-            function field(key,label,type,value,max) {const wrap=document.createElement('label');wrap.textContent=label; const el=document.createElement(type==='textarea'?'textarea':'input'); if(type!=='textarea')el.type=type; el.value=value||''; if(max)el.maxLength=max; el.required=!['note','adminNote'].includes(key);wrap.append(el);form.append(wrap);fields[key]=el;return el;}
-            const date=String(r.date).replace(/\//g,'-').split('-').map((x,i)=>i?x.padStart(2,'0'):x).join('-');
-            field('date','預約日期','date',date); const wrap=document.createElement('label');wrap.textContent='預約場次';const slot=document.createElement('select'); ['08:30','10:00','14:30'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;slot.append(o);});slot.value=String(r.slot).replace(/^(\d):/,'0$1:');wrap.append(slot);form.append(wrap);fields.slot=slot;slot.required=true;
-            field('name','聯絡人姓名','text',r.name,100);field('phone','聯絡電話','tel',r.phone,50);field('groupName','團體名稱','text',r.groupName,200);const count=field('peopleCount','參觀人數','number',r.peopleCount);count.min=1;count.max=200;count.step=1;
-            field('note','客人備註','textarea',r.note,500);field('adminNote','館方備註','textarea',r.adminNote,500);field('editor','修改人員代碼','text','',20);
-            const hint=document.createElement('p');hint.textContent='改期或改場次後，已確認的預約將回到待回電確認。';form.append(hint);
-            const save=document.createElement('button');save.type='submit';save.className='btn-submit';save.textContent='儲存修改';const cancel=document.createElement('button');cancel.type='button';cancel.className='btn-cancel';cancel.textContent='取消編輯';cancel.onclick=()=>{form.remove();edit.hidden=false;};const msg=document.createElement('div');msg.setAttribute('role','status');form.append(save,cancel,msg);card.append(form);
-            form.onsubmit=async e=>{e.preventDefault();const generation=adminGeneration;save.disabled=true;cancel.disabled=true;try{const data=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...data,action:'adminEdit',token:adminToken,row:r.row,key:r.key}),cache:'no-store'});const result=await res.json();if(generation!==adminGeneration)return;if(!result.success||!result.booking){msg.textContent=result.message||'儲存失敗';return;}Object.assign(r,result.booking);document.getElementById('adminMessage').textContent=result.message;renderAdmin();loadSchedule();}catch(err){msg.textContent='連線失敗，請重新登入確認是否已儲存。';}finally{save.disabled=false;cancel.disabled=false;}};
-          };card.append(edit);
-        }
-        root.append(card);
-      });
-      if (!rows.length) root.textContent = '沒有符合的預約紀錄。';
-    }
-    loadSchedule();
-  </script>
+if(DEMO)demoInit();
+render();
+loadPublic().then(render);
+</script>
 </body>
 </html>

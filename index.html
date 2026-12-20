@@ -75,7 +75,7 @@ input,textarea,select{width:100%;border:2px solid #ccc;border-radius:12px;paddin
 </style>
 </head>
 <body>
-<header>
+<header onclick="location.href='admin.html'" title="館員後台" style="cursor:pointer">
   <div class="band"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <h1 id="hTitle">泰雅生活館</h1><p id="hSub">線上預約館內導覽</p>
 </header>
@@ -104,7 +104,7 @@ var demoBookings = {};
 var T = {
 zh:{title:"泰雅生活館",sub:"線上預約館內導覽",free:"免費導覽・每團10–60人",note:"導覽以中文進行・每場一團・約40分鐘（導覽20分＋影片20分）",
 demo:"示意模式：目前是範例資料，畫面可預覽，但不會真的送出預約。正式版請在 config.js 填入 Apps Script 網址。",
-hello:"Lokah su！歡迎來預約～",bookedTitle:"本月這些時間已被預約：",noneBooked:"本月目前還沒有人預約，時間任你選！",
+hello:"Lokah su！歡迎來預約～",bookedTitle:"本月這些時間已被預約：",noneBooked:"本月目前還沒有人預約，喜歡的時間任你選！",slotsLabel:"時段：",range:"可預約範圍：{d} 天後 ～ {m} 個月內",
 others:"其他時間都可以選喔！",start:"▶ 開始預約",startSub:"小姐一步步問你，不用自己找欄位",query:"查詢／取消我的預約",
 chips:["時段 08:30","10:00","14:30","週一休館"],
 foot:"最晚3天前預約・請提前10分鐘到大廳集合・遲到15分鐘視同取消<br>送出後由館方人工確認，Email 通知結果・洽詢 03-9802143",
@@ -133,7 +133,7 @@ errNet:"連線失敗，請檢查網路後再試，或打電話 03-9802143",errNo
 loading:"小姐確認中，請稍等…",monthFmt:"{y} 年 {m} 月"},
 en:{title:"Tayal Living Hall",sub:"Book a Guided Tour",free:"Free tour · Groups of 10–60",note:"Tour conducted in Chinese · One group per session · About 40 min (20-min tour + 20-min film)",
 demo:"Demo mode: sample data for preview only. Bookings are not really submitted. Fill in the Apps Script URL in config.js for the live version.",
-hello:"Lokah su! Welcome!",bookedTitle:"These times are already booked this month:",noneBooked:"No bookings yet this month — pick any time!",
+hello:"Lokah su! Welcome!",bookedTitle:"These times are already booked this month:",noneBooked:"No bookings yet this month — pick any time you like!",slotsLabel:"Sessions: ",range:"Booking window: {d} days ahead to {m} months ahead",
 others:"All other times are available!",start:"▶ Start Booking",startSub:"Our guide will ask you step by step",query:"Check / Cancel My Booking",
 chips:["Sessions 08:30","10:00","14:30","Closed Mondays"],
 foot:"Book at least 3 days ahead · Arrive 10 minutes early · 15 minutes late = cancelled<br>Bookings are confirmed manually by the hall; result by email · Tel 03-9802143",
@@ -226,8 +226,7 @@ function showErr(msg){var e=document.getElementById("errBox");if(e){e.textConten
 function render(){
   document.getElementById("hTitle").textContent=t("title");
   document.getElementById("hSub").textContent=t("sub");
-  document.getElementById("tFree").textContent=t("free");
-  document.getElementById("tNote").textContent=t("note");
+  document.getElementById("tFree").style.display="none";document.getElementById("tNote").style.display="none";
   document.getElementById("tFoot").innerHTML=t("foot");
   var db=document.getElementById("demoBar");db.style.display=DEMO?"block":"none";db.textContent=t("demo");
   if(view==="home")renderHome();else if(view==="book")renderStep();else if(view==="query")renderQuery();
@@ -235,12 +234,10 @@ function render(){
 function renderHome(){
   var now=new Date(),ym=now.getFullYear()+"-"+pad(now.getMonth()+1);
   var mine=booked.filter(function(b){return b.date.indexOf(ym)===0;}).sort(function(a,b){return(a.date+a.slot)<(b.date+b.slot)?-1:1;});
-  var list=mine.length?("<ul>"+mine.slice(0,6).map(function(b){return "<li>"+fmtDate(b.date)+" "+b.slot+"</li>";}).join("")+"</ul>"):("<br>"+t("noneBooked"));
-  var chips=t("chips").map(function(c){return '<span class="chip">'+esc(c)+"</span>";}).join("");
+  var list=mine.length?(esc(t("bookedTitle"))+"<ul>"+mine.slice(0,6).map(function(b){return "<li>"+fmtDate(b.date)+" "+b.slot+"</li>";}).join("")+"</ul>"):esc(t("noneBooked"));
+  var yellow='<span style="color:#ffdc78">'+esc(t("slotsLabel")+settings.slots.join("・"))+"<br>"+esc(t("range").replace("{d}",settings.minDaysAhead).replace("{m}",settings.openMonths))+"</span>";
   document.getElementById("app").innerHTML=
-    guideHtml(esc(t("hello"))+"<br>"+esc(t("bookedTitle"))+list)+
-    '<div style="font-weight:800;color:var(--green);font-size:19px">'+esc(t("others"))+"</div>"+
-    '<div class="chips">'+chips+"</div>"+
+    guideHtml(esc(t("hello"))+"<br>"+esc(t("free").replace("10–60",settings.minPeople+"–"+settings.maxPeople).replace("10–60",settings.minPeople+"–"+settings.maxPeople))+"<br>"+esc(t("note"))+"<br>"+list+yellow)+
     '<button class="bigbtn" onclick="startBook()">'+esc(t("start"))+"<small>"+esc(t("startSub"))+"</small></button>"+
     '<button class="ghost" onclick="goQuery()">'+esc(t("query"))+"</button>";
 }

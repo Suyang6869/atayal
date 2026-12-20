@@ -160,13 +160,26 @@ function demoApi(action,p){
   },200);});
 }
 
+function lockLeft(){var u=+localStorage.getItem("adminLockUntil")||0;return Math.max(0,u-Date.now());}
 function login(){
+  var left=lockLeft();
+  if(left>0){showErr("密碼錯誤太多次，已鎖定，請 "+Math.ceil(left/60000)+" 分鐘後再試");return;}
   PW=document.getElementById("pw").value;
   api("adminLogin").then(function(){
+    localStorage.removeItem("adminFails");localStorage.removeItem("adminLockUntil");
     document.getElementById("loginCard").style.display="none";
     document.getElementById("main").style.display="block";
     loadAll();
-  }).catch(function(e){showErr(e.message||"登入失敗");});
+  }).catch(function(e){
+    var msg=e.message||"登入失敗";
+    if(msg.indexOf("密碼錯誤")>=0){
+      var n=(+localStorage.getItem("adminFails")||0)+1;
+      if(n>=3){localStorage.setItem("adminLockUntil",Date.now()+15*60000);localStorage.removeItem("adminFails");
+        msg="密碼錯誤 3 次，已鎖定 15 分鐘，請稍後再試";}
+      else{localStorage.setItem("adminFails",n);msg="密碼錯誤（第 "+n+" 次，錯 3 次鎖 15 分鐘）";}
+    }
+    showErr(msg);
+  });
 }
 function logout(){PW="";document.getElementById("pw").value="";
   document.getElementById("main").style.display="none";document.getElementById("loginCard").style.display="block";}

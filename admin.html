@@ -49,7 +49,7 @@ h2{color:var(--green);margin:4px 0 8px}
 </header>
 <div class="wrap">
   <div id="demoBar" class="demo" style="display:none">示意模式：範例資料預覽（登入密碼請輸入 demo）。正式版請在 config.js 填入 Apps Script 網址，密碼在 Apps Script 的 Script Properties 設定。</div>
-  <div class="err" id="errBox"></div><div class="ok" id="okBox"></div>
+  <div class="err" id="errBox"></div><div class="ok" id="okBox"></div><div id="toast" style="display:none;position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:99;background:#14532d;color:#fff;font-size:22px;font-weight:900;padding:22px 34px;border-radius:18px;box-shadow:0 10px 34px rgba(0,0,0,.35);text-align:center;max-width:86vw"></div>
   <div id="loginCard" class="card" style="max-width:440px;margin:28px auto">
     <h2>館員登入</h2>
     <label>後台密碼</label>
@@ -118,8 +118,10 @@ var bookings=[],closedDates=[];
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function pad(n){return(n<10?"0":"")+n;}
 function dstr(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
-function showErr(m){var e=document.getElementById("errBox");e.textContent=m;e.style.display="block";setTimeout(function(){e.style.display="none";},5000);}
-function showOk(m){var e=document.getElementById("okBox");e.textContent=m;e.style.display="block";setTimeout(function(){e.style.display="none";},4000);}
+var toastTimer=null;
+function toast(m,ok){var e=document.getElementById("toast");e.textContent=m;e.style.background=ok?"#14532d":"#b02028";e.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(function(){e.style.display="none";},2600);}
+function showErr(m){toast(m,false);}
+function showOk(m){toast(m,true);}
 
 function api(action,payload){
   payload=payload||{};payload.action=action;payload.password=PW;

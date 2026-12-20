@@ -75,7 +75,7 @@ input,textarea,select{width:100%;border:2px solid #ccc;border-radius:12px;paddin
 </style>
 </head>
 <body>
-<header onclick="location.href='admin.html'" title="館員後台" style="cursor:pointer">
+<header>
   <div class="band"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <h1 id="hTitle">泰雅生活館</h1><p id="hSub">線上預約館內導覽</p>
 </header>
@@ -87,6 +87,7 @@ input,textarea,select{width:100%;border:2px solid #ccc;border-radius:12px;paddin
   <div id="demoBar" class="demo" style="display:none"></div>
   <div id="app"></div>
   <div class="foot" id="tFoot"></div>
+  <div style="text-align:center;margin-top:10px"><a href="admin.html" style="color:#999;font-size:13px;text-decoration:none">館員登入</a></div>
 </div>
 <script src="config.js"></script>
 <script>
@@ -107,8 +108,8 @@ demo:"示意模式：目前是範例資料，畫面可預覽，但不會真的�
 hello:"Lokah su！歡迎來預約～",bookedTitle:"本月這些時間已被預約：",noneBooked:"本月目前還沒有人預約，喜歡的時間任你選！",slotsLabel:"時段：",range:"可預約範圍：{d} 天後 ～ {m} 個月內",
 others:"其他時間都可以選喔！",start:"▶ 開始預約",startSub:"小姐一步步問你，不用自己找欄位",query:"查詢／取消我的預約",
 chips:["時段 08:30","10:00","14:30","週一休館"],
-foot:"最晚3天前預約・請提前10分鐘到大廳集合・遲到15分鐘視同取消<br>送出後由館方人工確認，Email 通知結果・洽詢 03-9802143",
-q1:"你們想哪一天來？哪個時段方便呢？",q2:"你們是哪個團體？一共有幾個人呢？",q2b:"每團10到60人喔",
+foot:"最晚{d}天前預約・請提前10分鐘到大廳集合・遲到15分鐘視同取消<br>送出後由館方人工確認，Email 通知結果・洽詢 03-9802143",
+q1:"你們想哪一天來？哪個時段方便呢？",q2:"你們是哪個團體？一共有幾個人呢？",q2b:"每團{min}到{max}人喔",
 q3:"留個聯絡方式吧！確認後我寄 Email 通知你們喔",q4:"我念一次，你們看看對不對喔！",
 next:"下一步",back:"上一步",submit:"送出預約",confirmNext:"下一步：確認資料",
 wd:["日","一","二","三","四","五","六"],canPick:"可選",partFull:"{n}場滿",closed:"休館",full:"已滿",
@@ -127,7 +128,7 @@ cancelLate:"已接近導覽日期，線上取消已關閉，請打電話給館�
 cancelConfirm:"確定要取消這筆預約嗎？",cancelled:"已取消，時段已釋放。歡迎再來預約！",
 meet:"集合：泰雅生活館大廳（宜蘭縣大同鄉崙埤村朝陽60號）",
 st:{"待確認":"待確認","已確認":"已確認","已婉拒":"已婉拒","已取消":"已取消","已完成":"已完成","未到":"未到"},
-errPick:"請先選日期和時段喔",errGroup:"請填團體名稱",errPeople:"人數要介於10到60人喔",errContact:"請填聯絡人姓名",
+errPick:"請先選日期和時段喔",errGroup:"請填團體名稱",errPeople:"人數要介於{min}到{max}人喔",errContact:"請填聯絡人姓名",
 errMobile:"手機號碼格式不正確",errEmail:"Email 格式不正確",errConsent:"請勾選同意個資使用",errMath:"小驗證答案不對，再算一次喔",
 errNet:"連線失敗，請檢查網路後再試，或打電話 03-9802143",errNotFound:"找不到這筆預約，請檢查編號和手機",
 loading:"小姐確認中，請稍等…",monthFmt:"{y} 年 {m} 月"},
@@ -136,8 +137,8 @@ demo:"Demo mode: sample data for preview only. Bookings are not really submitted
 hello:"Lokah su! Welcome!",bookedTitle:"These times are already booked this month:",noneBooked:"No bookings yet this month — pick any time you like!",slotsLabel:"Sessions: ",range:"Booking window: {d} days ahead to {m} months ahead",
 others:"All other times are available!",start:"▶ Start Booking",startSub:"Our guide will ask you step by step",query:"Check / Cancel My Booking",
 chips:["Sessions 08:30","10:00","14:30","Closed Mondays"],
-foot:"Book at least 3 days ahead · Arrive 10 minutes early · 15 minutes late = cancelled<br>Bookings are confirmed manually by the hall; result by email · Tel 03-9802143",
-q1:"Which day would you like to come? And which session?",q2:"What is your group name? How many people?",q2b:"Groups of 10 to 60, please",
+foot:"Book at least {d} days ahead · Arrive 10 minutes early · 15 minutes late = cancelled<br>Bookings are confirmed manually by the hall; result by email · Tel 03-9802143",
+q1:"Which day would you like to come? And which session?",q2:"What is your group name? How many people?",q2b:"Groups of {min} to {max}, please",
 q3:"Leave your contact details! We will email you after confirmation.",q4:"Let me read it back — please check!",
 next:"Next",back:"Back",submit:"Submit Booking",confirmNext:"Next: Review",
 wd:["Su","Mo","Tu","We","Th","Fr","Sa"],canPick:"Open",partFull:"{n} full",closed:"Closed",full:"Full",
@@ -156,7 +157,7 @@ cancelLate:"Online cancellation is closed. Please call the hall: 03-9802143",
 cancelConfirm:"Cancel this booking?",cancelled:"Cancelled. The session is released. You are welcome to book again!",
 meet:"Meet at: Tayal Living Hall lobby (No. 60, Chaoyang, Lunpi Village, Datong Township, Yilan)",
 st:{"待確認":"Pending","已確認":"Confirmed","已婉拒":"Declined","已取消":"Cancelled","已完成":"Completed","未到":"No-show"},
-errPick:"Please pick a date and session first.",errGroup:"Please enter your group name.",errPeople:"Group size must be 10 to 60.",
+errPick:"Please pick a date and session first.",errGroup:"Please enter your group name.",errPeople:"Group size must be {min} to {max}.",
 errContact:"Please enter the contact person.",errMobile:"Mobile number looks incorrect.",errEmail:"Email looks incorrect.",
 errConsent:"Please tick the consent box.",errMath:"Wrong answer — please try again.",
 errNet:"Connection failed. Please retry, or call 03-9802143.",errNotFound:"Booking not found. Check the ID and mobile number.",
@@ -227,14 +228,14 @@ function render(){
   document.getElementById("hTitle").textContent=t("title");
   document.getElementById("hSub").textContent=t("sub");
   document.getElementById("tFree").style.display="none";document.getElementById("tNote").style.display="none";
-  document.getElementById("tFoot").innerHTML=t("foot");
+  document.getElementById("tFoot").innerHTML=t("foot").replace("{d}",settings.minDaysAhead);
   var db=document.getElementById("demoBar");db.style.display=DEMO?"block":"none";db.textContent=t("demo");
   if(view==="home")renderHome();else if(view==="book")renderStep();else if(view==="query")renderQuery();
 }
 function renderHome(){
   var now=new Date(),ym=now.getFullYear()+"-"+pad(now.getMonth()+1);
   var mine=booked.filter(function(b){return b.date.indexOf(ym)===0;}).sort(function(a,b){return(a.date+a.slot)<(b.date+b.slot)?-1:1;});
-  var list=mine.length?(esc(t("bookedTitle"))+"<ul>"+mine.slice(0,6).map(function(b){return "<li>"+fmtDate(b.date)+" "+b.slot+"</li>";}).join("")+"</ul>"):esc(t("noneBooked"));
+  var list=mine.length?(esc(t("bookedTitle"))+"<ul>"+mine.slice(0,6).map(function(b){return "<li>"+fmtDate(b.date)+" "+b.slot+"</li>";}).join("")+"</ul>"):esc(t("noneBooked"))+"<br>";
   var yellow='<span style="color:#ffdc78">'+esc(t("slotsLabel")+settings.slots.join("・"))+"<br>"+esc(t("range").replace("{d}",settings.minDaysAhead).replace("{m}",settings.openMonths))+"</span>";
   document.getElementById("app").innerHTML=
     guideHtml(esc(t("hello"))+"<br>"+esc(t("free").replace("10–60",settings.minPeople+"–"+settings.maxPeople).replace("10–60",settings.minPeople+"–"+settings.maxPeople))+"<br>"+esc(t("note"))+"<br>"+list+yellow)+
@@ -301,7 +302,7 @@ function field(id,label,val,type,ph){
   return "<label>"+esc(label)+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(val)+'" placeholder="'+esc(ph||"")+'">';
 }
 function renderStep2(){
-  document.getElementById("app").innerHTML=stepHead(esc(t("q2"))+"<br>"+esc(t("q2b")))+'<div class="card">'+
+  document.getElementById("app").innerHTML=stepHead(esc(t("q2"))+"<br>"+esc(t("q2b").replace("{min}",settings.minPeople).replace("{max}",settings.maxPeople)))+'<div class="card">'+
     field("fGroup",t("group"),form.group)+
     field("fPeople",t("people"),form.people,"number")+
     '<div class="row"><div>'+field("fAdults",t("adults"),form.adults,"number")+"</div><div>"+
@@ -315,7 +316,7 @@ function next2(){
   form.children=document.getElementById("fChildren").value.trim();
   if(!form.group)return showErr(t("errGroup"));
   var n=+form.people;
-  if(!n||n<settings.minPeople||n>settings.maxPeople)return showErr(t("errPeople"));
+  if(!n||n<settings.minPeople||n>settings.maxPeople)return showErr(t("errPeople").replace("{min}",settings.minPeople).replace("{max}",settings.maxPeople));
   step=3;render();
 }
 function renderStep3(){
